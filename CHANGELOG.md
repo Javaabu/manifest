@@ -20,3 +20,4 @@ Initial development of v1.0:
 - `->vitePlugin($module, $options)` registers a package's Vite plugin, which `manifest()` runs, so apps don't add one plugin per package to `vite.config.js`. Apps configure or turn them off with `manifest({ plugins: { pkg: {...} | false } })` (#14).
 - Under Octane, required assets are recorded in the request's sandbox, so they're injected into the request that required them and don't leak into the next one (#18).
 - `manifest:types` writes correct paths for a `baseUrl` of `.`, `./` or one starting with `./` or containing `..`, and for a `--path` starting with `./` (#18).
+- `manifest:types` keeps empty objects in `tsconfig.json` as `{}` instead of rewriting them as `[]` (#18).

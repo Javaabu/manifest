@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\File;
 use Javaabu\Manifest\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use stdClass;
 
 class TypesCommandTest extends TestCase
 {
@@ -145,6 +146,49 @@ class TypesCommandTest extends TestCase
 
         $this->assertEquals($expected, File::get(base_path('storage/framework/manifest.d.ts')));
         $this->assertStringContainsString('typeof import("../../vendor/acme/filters/resources/js/Pages/Index")', $expected);
+    }
+
+    #[Test]
+    public function it_keeps_empty_objects_and_arrays_in_tsconfig(): void
+    {
+        File::put(base_path('tsconfig.json'), <<<'JSON'
+            {
+              "compilerOptions": {
+                "baseUrl": ".",
+                "paths": {
+                  "@/*": ["./resources/js/*"]
+                },
+                "plugins": []
+              },
+              "files": [],
+              "watchOptions": {},
+              "ts-node": {}
+            }
+            JSON);
+
+        $this->artisan('manifest:types', ['--path' => 'storage/framework/manifest.d.ts'])->assertSuccessful();
+
+        $contents = File::get(base_path('tsconfig.json'));
+
+        $this->assertStringContainsString("\n  \"files\": [],\n", $contents);
+        $this->assertStringContainsString("\n  \"watchOptions\": {},\n", $contents);
+        $this->assertStringContainsString("\n  \"ts-node\": {}\n", $contents);
+        $this->assertStringContainsString("\n    \"plugins\": []\n", $contents);
+        $this->assertStringContainsString("\n    \"paths\": {\n      \"@/*\": [\n        \"./resources/js/*\"\n      ],\n", $contents);
+        $this->assertEquals(['./vendor/acme/filters/resources/js'], json_decode($contents, true)['compilerOptions']['paths']['@javaabu/filters']);
+    }
+
+    #[Test]
+    public function it_writes_paths_as_an_object_when_the_app_has_none(): void
+    {
+        File::put(base_path('tsconfig.json'), "{\n  \"compilerOptions\": {}\n}\n");
+
+        $this->artisan('manifest:types', ['--path' => 'storage/framework/manifest.d.ts'])->assertSuccessful();
+
+        $tsconfig = json_decode(File::get(base_path('tsconfig.json')));
+
+        $this->assertInstanceOf(stdClass::class, $tsconfig->compilerOptions->paths);
+        $this->assertObjectHasProperty('@javaabu/manifest/inertia', $tsconfig->compilerOptions->paths);
     }
 
     #[Test]

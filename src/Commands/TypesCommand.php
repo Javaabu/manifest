@@ -5,6 +5,7 @@ namespace Javaabu\Manifest\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Javaabu\Manifest\Manifest;
+use stdClass;
 
 class TypesCommand extends Command
 {
@@ -69,23 +70,33 @@ class TypesCommand extends Command
         }
 
         $contents = $files->get($tsconfig_path);
-        $tsconfig = json_decode($contents, true);
+        // Objects, not arrays, so empty objects ({}) stay objects when written back.
+        $tsconfig = json_decode($contents);
 
-        if (! is_array($tsconfig)) {
+        if ($tsconfig instanceof stdClass) {
+            $tsconfig->compilerOptions ??= new stdClass;
+        }
+
+        if (! $tsconfig instanceof stdClass || ! $tsconfig->compilerOptions instanceof stdClass) {
             $this->components->warn(__('manifest::messages.types.cannot_update'));
             $this->line($this->pathsSnippet($this->paths($manifest, base_path())));
 
             return self::SUCCESS;
         }
 
-        $base_url = $tsconfig['compilerOptions']['baseUrl'] ?? null;
-        $paths_root = $base_url ? base_path(trim($base_url, '/')) : base_path();
+        $compiler_options = $tsconfig->compilerOptions;
 
-        $tsconfig['compilerOptions'] ??= [];
-        $tsconfig['compilerOptions']['paths'] = array_merge(
-            $tsconfig['compilerOptions']['paths'] ?? [],
-            $this->paths($manifest, $paths_root),
-        );
+        $base_url = $compiler_options->baseUrl ?? null;
+        $paths_root = is_string($base_url) && $base_url !== '' ? base_path($base_url) : base_path();
+
+        $paths = $compiler_options->paths ?? null;
+        $paths = $paths instanceof stdClass ? $paths : new stdClass;
+
+        foreach ($this->paths($manifest, $paths_root) as $alias => $targets) {
+            $paths->{$alias} = $targets;
+        }
+
+        $compiler_options->paths = $paths;
 
         $json = json_encode($tsconfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
