@@ -18,3 +18,4 @@ Initial development of v1.0:
 - Injecting assets keeps the response's view, so `assertViewIs()` and `assertViewHas()` work in Blade apps (#16).
 - `npm(..., for: 'pages')` scopes dependencies to Inertia pages and alias imports, and `manifest:check` only checks them when the app uses Inertia (or `--scope=pages`), so Blade apps can run it in CI (#17).
 - `->vitePlugin($module, $options)` registers a package's Vite plugin, which `manifest()` runs, so apps don't add one plugin per package to `vite.config.js`. Apps configure or turn them off with `manifest({ plugins: { pkg: {...} | false } })` (#14).
+- Under Octane, required assets are recorded in the request's sandbox, so they're injected into the request that required them and don't leak into the next one (#18).
