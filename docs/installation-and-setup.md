@@ -52,7 +52,11 @@ Add the framework plugins your packages use (`react()`, `vue()`) to `vite.config
 
 The plugin runs `php artisan manifest:discover` when Vite starts, to find out what packages have registered. The same command also runs after every `composer install`, `update` and `dump-autoload`. If PHP isn't available where Vite runs (a Node-only CI step, say), the plugin uses the last `bootstrap/cache/manifest.json` instead. See [Vite](./basic-usage/vite) for the options.
 
-If you'd rather import the plugin by package name, add the Composer package as a local npm dependency:
+If you'd rather import the plugin by package name, install it from npm, or add the Composer package as a local npm dependency:
+
+```bash
+npm install -D @javaabu/manifest
+```
 
 ```json
 "devDependencies": {
@@ -63,6 +67,8 @@ If you'd rather import the plugin by package name, add the Composer package as a
 ```js
 import manifest from "@javaabu/manifest/vite"
 ```
+
+The npm package is published from the same tags as the Composer package. Keep their versions the same (`composer show javaabu/manifest` and `npm ls @javaabu/manifest`), or use `file:vendor/javaabu/manifest` so they can't drift apart.
 
 # Inertia apps
 

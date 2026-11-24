@@ -1,0 +1,103 @@
+name: publish
+
+# Publishes @javaabu/manifest to npm when a GitHub release is published.
+# The release tag (v1.2.3) must match the version in package.json, so the npm
+# package and the Composer package of the same tag always ship the same dist/.
+#
+# Authenticates with npm trusted publishing (OIDC), which also adds provenance.
+# Until a trusted publisher is configured on npmjs.com (it needs the package to
+# exist), the NPM_TOKEN secret is used instead.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Pack and check everything without publishing (turn off to publish the selected tag)
+        type: boolean
+        default: true
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    name: Publish to npm
+
+    environment: npm
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Update npm
+        run: npm install -g npm@11
+
+      - name: Install npm dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check that the tag matches package.json
+        if: github.event_name == 'release' || !inputs.dry-run
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" != "tag" ]; then
+            echo "::error::Publish from a release tag, not the branch $TAG."
+            exit 1
+          fi
+          version="$(node -p 'require("./package.json").version')"
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::The release tag $TAG doesn't match version $version in package.json. Bump package.json, tag that commit and release again."
+            exit 1
+          fi
+
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+
+      - name: Check that the committed dist is up to date
+        run: |
+          pnpm build
+          git diff --exit-code -- dist || (echo "::error::dist is out of date: run pnpm build and commit it." && exit 1)
+
+      - name: Choose the npm dist-tag
+        id: dist-tag
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [[ "$version" == *-* ]]; then
+            echo "tag=next" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pack
+        run: npm pack --dry-run
+
+      - name: Publish
+        if: github.event_name == 'release' || !inputs.dry-run
+        run: npm publish --provenance --access public --tag "${{ steps.dist-tag.outputs.tag }}"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
