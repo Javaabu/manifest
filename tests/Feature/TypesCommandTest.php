@@ -5,6 +5,7 @@ namespace Javaabu\Manifest\Tests\Feature;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Javaabu\Manifest\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 class TypesCommandTest extends TestCase
@@ -101,6 +102,49 @@ class TypesCommandTest extends TestCase
 
         $this->assertStringContainsString("\n  \"compilerOptions\": {\n    \"baseUrl\"", $contents);
         $this->assertEquals(['../vendor/acme/filters/resources/js'], json_decode($contents, true)['compilerOptions']['paths']['@javaabu/filters']);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function baseUrls(): array
+    {
+        return [
+            'the app root' => ['.', './vendor/acme/filters/resources/js'],
+            'the app root with a slash' => ['./', './vendor/acme/filters/resources/js'],
+            'a folder starting with ./' => ['./resources', '../vendor/acme/filters/resources/js'],
+            'a folder with a trailing slash' => ['resources/', '../vendor/acme/filters/resources/js'],
+            'a folder climbing back out' => ['resources/..', './vendor/acme/filters/resources/js'],
+            'the folder above the app' => ['..', './app/vendor/acme/filters/resources/js'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('baseUrls')]
+    public function it_writes_paths_relative_to_the_base_url(string $base_url, string $expected): void
+    {
+        File::put(base_path('tsconfig.json'), json_encode(['compilerOptions' => ['baseUrl' => $base_url]]));
+
+        $this->artisan('manifest:types', ['--path' => 'storage/framework/manifest.d.ts'])->assertSuccessful();
+
+        $paths = json_decode(File::get(base_path('tsconfig.json')), true)['compilerOptions']['paths'];
+
+        $this->assertEquals([$expected], $paths['@javaabu/filters']);
+        $this->assertEquals(["{$expected}/*"], $paths['@javaabu/filters/*']);
+    }
+
+    #[Test]
+    public function it_writes_the_same_page_imports_for_a_path_starting_with_dot_slash(): void
+    {
+        $this->artisan('manifest:types', ['--path' => 'storage/framework/manifest.d.ts', '--no-tsconfig' => true]);
+        $expected = File::get(base_path('storage/framework/manifest.d.ts'));
+        File::delete(base_path('storage/framework/manifest.d.ts'));
+
+        $this->artisan('manifest:types', ['--path' => './storage/framework/manifest.d.ts', '--no-tsconfig' => true])
+            ->assertSuccessful();
+
+        $this->assertEquals($expected, File::get(base_path('storage/framework/manifest.d.ts')));
+        $this->assertStringContainsString('typeof import("../../vendor/acme/filters/resources/js/Pages/Index")', $expected);
     }
 
     #[Test]
