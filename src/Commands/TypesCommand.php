@@ -147,11 +147,14 @@ class TypesCommand extends Command
             return $to;
         }
 
-        $from = explode('/', trim($manifest->relativeToBase($from_directory), '/'));
-        $target = explode('/', trim($to, '/'));
+        $from = $this->segments($manifest->relativeToBase($from_directory));
+        $target = $this->segments($to);
 
-        if ($from === ['']) {
-            $from = [];
+        // A folder above the app (a baseUrl of ".."): compare from the filesystem root.
+        if ($from && $from[0] === '..') {
+            $base = $this->segments(base_path());
+            $from = $this->segments(implode('/', [...$base, ...$from]));
+            $target = [...$base, ...$target];
         }
 
         while ($from && $target && $from[0] === $target[0]) {
@@ -166,5 +169,32 @@ class TypesCommand extends Command
         }
 
         return $relative;
+    }
+
+    /**
+     * A path's folders, without empty and "." segments and with ".." resolved
+     * where it can be ("./resources/../vendor" is ["vendor"]).
+     *
+     * @return array<int, string>
+     */
+    protected function segments(string $path): array
+    {
+        $segments = [];
+
+        foreach (explode('/', str_replace('\\', '/', $path)) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+
+            if ($segment === '..' && $segments && end($segments) !== '..') {
+                array_pop($segments);
+
+                continue;
+            }
+
+            $segments[] = $segment;
+        }
+
+        return $segments;
     }
 }
