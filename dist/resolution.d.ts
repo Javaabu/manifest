@@ -7,7 +7,10 @@ export interface Owner {
     override: boolean;
 }
 export declare function splitQuery(id: string): [string, string];
-/** The package a file belongs to: its resources folder (real or through vendor/) or its overrides folder. */
+/**
+ * The package a file belongs to: its resources folder (real or through
+ * vendor/) or its overrides folder. When folders are nested, the innermost wins.
+ */
 export declare function ownerOf(packages: ResolvedPackage[], id: string): Owner | null;
 /** The app's override of a package file, when there is one; the file itself otherwise. */
 export declare function applyOverride(packages: ResolvedPackage[], id: string): string;

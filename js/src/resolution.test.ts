@@ -76,6 +76,35 @@ describe("ownerOf", () => {
     expect(ownerOf(packages, path.join(root, "resources/js/app.ts"))).toBeNull()
     expect(ownerOf(packages, path.join(root, "vendor/acme/filters/resources"))).toBeNull()
   })
+
+  it("tells packages apart whose folders share a prefix", () => {
+    expect(ownerOf(packages, path.join(root, "vendor/acme/filters-pro/resources/js/a.ts"))).toMatchObject({
+      pkg: { name: "filters-pro" },
+      relative: path.join("js", "a.ts"),
+    })
+    expect(ownerOf(packages, path.join(root, "vendor/acme/filters/resources-old/a.ts"))).toBeNull()
+  })
+
+  it("gives the innermost folder when folders are nested", () => {
+    const nested = resolvePackages(root, {
+      version: 1,
+      packages: {
+        outer: { ...discovery().packages.plain!, path: "vendor/acme/outer" },
+        inner: { ...discovery().packages.plain!, path: "vendor/acme/outer/inner/resources" },
+      },
+      assets: [],
+    })
+
+    expect(ownerOf(nested, path.join(root, "vendor/acme/outer/inner/resources/js/a.ts"))).toMatchObject({
+      pkg: { name: "inner" },
+      relative: path.join("js", "a.ts"),
+    })
+    expect(ownerOf(nested, path.join(root, "vendor/acme/outer/js/a.ts"))).toMatchObject({ pkg: { name: "outer" } })
+  })
+
+  it("finds nothing when there are no packages", () => {
+    expect(ownerOf([], path.join(root, "vendor/acme/filters/resources/js/a.ts"))).toBeNull()
+  })
 })
 
 describe("applyOverride", () => {

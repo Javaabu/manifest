@@ -1,27 +1,67 @@
 import fs from "node:fs";
 import path from "node:path";
-function within(dir, file) {
-    const relative = path.relative(dir, file);
-    if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) {
-        return null;
+const windows = process.platform === "win32";
+function posix(file) {
+    return file.replaceAll("\\", "/").replace(/\/+$/, "");
+}
+/** A folder as a lookup key: forward slashes, no trailing slash, and on Windows, any case. */
+function key(dir) {
+    return windows ? posix(dir).toLowerCase() : posix(dir);
+}
+const indexes = new WeakMap();
+/**
+ * The packages' folders by key. Vite asks the plugin about every import in
+ * the app, so finding a file's package looks its folders up here rather than
+ * comparing it with every package.
+ */
+function rootsOf(packages) {
+    let roots = indexes.get(packages);
+    if (roots) {
+        return roots;
     }
-    return relative;
+    roots = new Map();
+    // A folder registered twice keeps its first meaning: an override folder over a
+    // package's own, and the first package over later ones.
+    for (const pkg of packages) {
+        for (const [dir, override] of [
+            [pkg.overridesDir, true],
+            [pkg.realDir, false],
+            [pkg.dir, false],
+        ]) {
+            if (!roots.has(key(dir))) {
+                roots.set(key(dir), { pkg, override });
+            }
+        }
+    }
+    indexes.set(packages, roots);
+    return roots;
 }
 export function splitQuery(id) {
     const index = id.indexOf("?");
     return index === -1 ? [id, ""] : [id.slice(0, index), id.slice(index)];
 }
-/** The package a file belongs to: its resources folder (real or through vendor/) or its overrides folder. */
+/**
+ * The package a file belongs to: its resources folder (real or through
+ * vendor/) or its overrides folder. When folders are nested, the innermost wins.
+ */
 export function ownerOf(packages, id) {
-    const [file] = splitQuery(id);
-    for (const pkg of packages) {
-        const override = within(pkg.overridesDir, file);
-        if (override !== null) {
-            return { pkg, relative: override, override: true };
-        }
-        const relative = within(pkg.realDir, file) ?? within(pkg.dir, file);
-        if (relative !== null) {
-            return { pkg, relative, override: false };
+    const roots = rootsOf(packages);
+    if (!roots.size) {
+        return null;
+    }
+    const file = posix(splitQuery(id)[0]);
+    const lookup = windows ? file.toLowerCase() : file;
+    for (let end = lookup.lastIndexOf("/"); end > 0; end = lookup.lastIndexOf("/", end - 1)) {
+        const root = roots.get(lookup.slice(0, end));
+        if (root) {
+            return {
+                pkg: root.pkg,
+                relative: file
+                    .slice(end + 1)
+                    .split("/")
+                    .join(path.sep),
+                override: root.override,
+            };
         }
     }
     return null;

@@ -44,6 +44,9 @@ export function computeInputs(root, discovery, packages) {
     }
     return inputs;
 }
+function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+}
 export function mergeInputs(existing, inputs) {
     if (!inputs.length) {
         return existing;
@@ -128,6 +131,8 @@ function manifestPlugin(options) {
     let config;
     let loaded = false;
     let loadedPlugins;
+    // Where the packages' Vite plugins were discovered, once they have been.
+    let pluginsRoot;
     const pending = [];
     const load = (from) => {
         root = from;
@@ -141,11 +146,21 @@ function manifestPlugin(options) {
         packages: () => packages,
         packagePlugins() {
             // Vite awaits this while it flattens the config's plugins, before any
-            // hook runs: discover now, from where Vite runs.
-            if (!loaded) {
-                load(process.cwd());
-            }
-            loadedPlugins ??= Promise.all(selectPackagePlugins(packages, options.plugins).map((registered) => loadPackagePlugin(registered, root)));
+            // hook runs and before it says what its root is: discover now, from
+            // where Vite runs. configResolved() warns when that wasn't the root.
+            loadedPlugins ??= (async () => {
+                if (!loaded) {
+                    try {
+                        load(process.cwd());
+                    }
+                    catch {
+                        pluginsRoot = null;
+                        return [];
+                    }
+                }
+                pluginsRoot = root;
+                return Promise.all(selectPackagePlugins(packages, options.plugins).map((registered) => loadPackagePlugin(registered, root)));
+            })();
             return loadedPlugins;
         },
         inputs() {
@@ -178,7 +193,16 @@ function manifestPlugin(options) {
             for (const name of unknownPluginSettings(packages, options.plugins)) {
                 resolved.logger.warn(`[javaabu/manifest] The "plugins" option names "${name}", but no package by that name registers a Vite plugin.`);
             }
-            for (const { plugin: registered, plugins } of loadedPlugins ? await loadedPlugins : []) {
+            const loadedFrom = loadedPlugins ? await loadedPlugins : [];
+            if (loadedPlugins && pluginsRoot !== root) {
+                const missed = [
+                    ...new Set(selectPackagePlugins(packages, options.plugins).map((registered) => registered.package)),
+                ];
+                if (missed.length) {
+                    resolved.logger.warn(`[javaabu/manifest] The Vite plugins of ${missed.join(", ")} weren't loaded from Vite's root, ${root}: Vite was started in ${process.cwd()}, and it loads plugins before it says what its root is. Run Vite from ${root}.`);
+                }
+            }
+            for (const { plugin: registered, plugins } of loadedFrom) {
                 for (const name of new Set(plugins.map((added) => added.name))) {
                     if ((resolved.plugins ?? []).filter((other) => other.name === name).length > 1) {
                         resolved.logger.warn(`[javaabu/manifest] The ${registered.package} package's Vite plugin "${name}" runs twice: manifest() adds it, and so does vite.config.js. Remove it from vite.config.js, or pass manifest({ plugins: { "${registered.package}": false } }).`);
@@ -246,11 +270,16 @@ function manifestPlugin(options) {
             }
             return null;
         },
-        load(id) {
-            if (id === RESOLVED_PAGES_MODULE_ID) {
-                return pagesModule(root, packages);
-            }
-            return null;
+        load: {
+            // The filter keeps Vite from calling into the plugin for every module it
+            // loads. Vite versions without hook filters call the handler anyway.
+            filter: { id: new RegExp(`^${escapeRegExp(RESOLVED_PAGES_MODULE_ID)}$`) },
+            handler(id) {
+                if (id === RESOLVED_PAGES_MODULE_ID) {
+                    return pagesModule(root, packages);
+                }
+                return null;
+            },
         },
         writeBundle(outputOptions) {
             if (!config?.build.manifest || !outputOptions.dir) {

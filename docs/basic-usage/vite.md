@@ -62,7 +62,7 @@ export default defineConfig({
 
 `inputs()` runs discovery from the current directory if Vite hasn't yet.
 
-`manifest()` returns an array: its own plugin (also at `.plugin`), then the packages' plugins. Vite flattens it, so use it as one plugin. Packages' plugins are found by running discovery from the directory Vite runs in, before Vite applies a `root` from the config.
+`manifest()` returns an array: its own plugin (also at `.plugin`), then the packages' plugins. Vite flattens it, so use it as one plugin. Packages' plugins are found by running discovery from the directory Vite runs in, before Vite applies a `root` from the config. Run Vite from the app root: when it runs elsewhere, packages' assets and imports still work, but the plugin warns that their Vite plugins weren't loaded from the root.
 
 # Discovery
 

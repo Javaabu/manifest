@@ -130,6 +130,10 @@ export function computeInputs(root: string, discovery: Discovery, packages: Reso
   return inputs
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")
+}
+
 interface ManifestChunk {
   src?: string
   imports?: string[]
@@ -249,6 +253,8 @@ function manifestPlugin(options: ManifestPluginOptions): ManifestPlugin {
   let config: ResolvedConfig | undefined
   let loaded = false
   let loadedPlugins: Promise<LoadedPackagePlugin[]> | undefined
+  // Where the packages' Vite plugins were discovered, once they have been.
+  let pluginsRoot: string | null | undefined
   const pending: string[] = []
 
   const load = (from: string) => {
@@ -266,14 +272,25 @@ function manifestPlugin(options: ManifestPluginOptions): ManifestPlugin {
 
     packagePlugins() {
       // Vite awaits this while it flattens the config's plugins, before any
-      // hook runs: discover now, from where Vite runs.
-      if (!loaded) {
-        load(process.cwd())
-      }
+      // hook runs and before it says what its root is: discover now, from
+      // where Vite runs. configResolved() warns when that wasn't the root.
+      loadedPlugins ??= (async () => {
+        if (!loaded) {
+          try {
+            load(process.cwd())
+          } catch {
+            pluginsRoot = null
 
-      loadedPlugins ??= Promise.all(
-        selectPackagePlugins(packages, options.plugins).map((registered) => loadPackagePlugin(registered, root)),
-      )
+            return []
+          }
+        }
+
+        pluginsRoot = root
+
+        return Promise.all(
+          selectPackagePlugins(packages, options.plugins).map((registered) => loadPackagePlugin(registered, root)),
+        )
+      })()
 
       return loadedPlugins
     },
@@ -320,7 +337,21 @@ function manifestPlugin(options: ManifestPluginOptions): ManifestPlugin {
         )
       }
 
-      for (const { plugin: registered, plugins } of loadedPlugins ? await loadedPlugins : []) {
+      const loadedFrom = loadedPlugins ? await loadedPlugins : []
+
+      if (loadedPlugins && pluginsRoot !== root) {
+        const missed = [
+          ...new Set(selectPackagePlugins(packages, options.plugins).map((registered) => registered.package)),
+        ]
+
+        if (missed.length) {
+          resolved.logger.warn(
+            `[javaabu/manifest] The Vite plugins of ${missed.join(", ")} weren't loaded from Vite's root, ${root}: Vite was started in ${process.cwd()}, and it loads plugins before it says what its root is. Run Vite from ${root}.`,
+          )
+        }
+      }
+
+      for (const { plugin: registered, plugins } of loadedFrom) {
         for (const name of new Set(plugins.map((added) => added.name))) {
           if ((resolved.plugins ?? []).filter((other) => other.name === name).length > 1) {
             resolved.logger.warn(
@@ -411,12 +442,17 @@ function manifestPlugin(options: ManifestPluginOptions): ManifestPlugin {
       return null
     },
 
-    load(id) {
-      if (id === RESOLVED_PAGES_MODULE_ID) {
-        return pagesModule(root, packages)
-      }
+    load: {
+      // The filter keeps Vite from calling into the plugin for every module it
+      // loads. Vite versions without hook filters call the handler anyway.
+      filter: { id: new RegExp(`^${escapeRegExp(RESOLVED_PAGES_MODULE_ID)}$`) },
+      handler(id) {
+        if (id === RESOLVED_PAGES_MODULE_ID) {
+          return pagesModule(root, packages)
+        }
 
-      return null
+        return null
+      },
     },
 
     writeBundle(outputOptions) {
