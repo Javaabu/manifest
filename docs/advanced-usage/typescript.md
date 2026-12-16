@@ -26,7 +26,7 @@ It adds a `paths` entry to `tsconfig.json` for each package with a JS folder, an
 }
 ```
 
-Your own paths are kept. The paths are relative to `baseUrl` when you set one, and the file keeps two-space indentation if it had it. If `tsconfig.json` has comments, or isn't plain JSON, it's left alone and the paths are printed for you to paste. Without a `tsconfig.json`, they're printed too. Pass `--no-tsconfig` to skip this part.
+Your own paths and the rest of the file are kept as they were, empty objects (`{}`) and arrays (`[]`) included. The paths are relative to `baseUrl` when you set one (`.`, `./resources` and so on), and the file keeps two-space indentation if it had it. If `tsconfig.json` has comments, or isn't plain JSON, it's left alone and the paths are printed for you to paste. Without a `tsconfig.json`, they're printed too. Pass `--no-tsconfig` to skip this part.
 
 Package files are type-checked as part of your project when you import them. To check all of them, add their folders to `include`:
 
