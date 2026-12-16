@@ -3,6 +3,7 @@
 namespace Javaabu\Manifest;
 
 use FilesystemIterator;
+use Illuminate\Container\Container;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\HtmlString;
 use Javaabu\Manifest\Attributes\RequiresAssets;
@@ -215,9 +216,14 @@ class Manifest
         return new HtmlString(Injector::placeholder($kind, $scope ? implode(',', $scope) : '*'));
     }
 
+    /**
+     * The current request's requirements. Resolved from the current container,
+     * not the one this singleton was built in, so under Octane they come from
+     * the request's sandbox rather than the worker's base app.
+     */
     public function requirements(): AssetRequirements
     {
-        return $this->app->make(AssetRequirements::class);
+        return Container::getInstance()->make(AssetRequirements::class);
     }
 
     /**
@@ -471,7 +477,7 @@ class Manifest
      */
     protected function renderNow(string $kind, array $scope): HtmlString
     {
-        $injector = $this->app->make(Injector::class);
+        $injector = Container::getInstance()->make(Injector::class);
 
         $html = $injector->inject($this->placeholder($kind, $scope)->toHtml(), auto: false);
 

@@ -11,7 +11,7 @@ For package authors and anyone debugging.
 
 # Requirements
 
-What a request needs lives in `AssetRequirements`, a **scoped** binding, so it resets between requests under Octane and queue workers. Requiring an asset resolves it with its dependencies straight away (a depth-first walk, which detects cycles), so mistakes throw on the line that caused them.
+What a request needs lives in `AssetRequirements`, a **scoped** binding, so it resets between requests under Octane and queue workers. Requiring an asset resolves it with its dependencies straight away (a depth-first walk, which detects cycles), so mistakes throw on the line that caused them. `Manifest` itself is a singleton holding the registry, but it resolves `AssetRequirements` (and the `Injector` behind `renderStyles()` and `renderScripts()`) from the current container on every call, so under Octane each request's sandbox gets its own requirements and nothing leaks into the next request.
 
 Blade class components are hooked in two places: a container `afterResolving` callback, and a Blade precompiler that adds `requireFor($component)` right after the component is made. The second is needed because Blade only uses the container when some constructor arguments are missing. Run `php artisan view:clear` after installing manifest if you have compiled views.
 
