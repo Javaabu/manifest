@@ -24,3 +24,4 @@ Initial development of v1.0:
 - `@javaabu/manifest` is published to npm, with provenance, from the same release tags as the Composer package.
 - The Vite plugin finds which package a file belongs to with a folder lookup instead of comparing every import with every package, and only calls its `load` hook for the pages module. With 100 packages, a 1,000-module build drops from 1.6 s to 0.3 s.
 - When Vite runs outside its root, the plugin no longer fails before reading the config, and warns if packages' Vite plugins weren't loaded from the root.
+- Rendering tags checks once per package whether the app has an overrides folder for it, instead of checking twice per asset for an override file.
