@@ -52,4 +52,14 @@ If the project maintainer has any additional requirements, you will find them li
 
 - **Send coherent history** - Make sure each individual commit in your pull request is meaningful. If you had to make multiple intermediate commits while developing, please [squash them](https://www.git-scm.com/book/en/v2/Git-Tools-Rewriting-History#Changing-Multiple-Commit-Messages) before submitting.
 
+## Releasing
+
+The Composer package and the npm package `@javaabu/manifest` are released from the same tag:
+
+1. Move the `Unreleased` entries in `CHANGELOG.md` under the new version.
+2. Set `version` in `package.json` to that version (`npm version 1.2.3 --no-git-tag-version`), run `pnpm build` and commit.
+3. Tag the commit `v1.2.3` and publish a GitHub release for it.
+
+Publishing the release runs `.github/workflows/publish.yml`, which checks that the tag matches `package.json` and that `dist/` is current, then publishes to npm with provenance. A version with a prerelease suffix (`1.2.3-beta.1`) goes to the `next` dist-tag. Run the workflow by hand to check a release without publishing.
+
 **Happy coding**!

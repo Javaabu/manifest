@@ -95,7 +95,7 @@ A read-only value: `package`, `name`, `entry`, `type` (`AssetTypes`), `dependenc
 
 # JavaScript
 
-Everything ships in `vendor/javaabu/manifest/dist`. Import it by path, or as `@javaabu/manifest/*` with `"@javaabu/manifest": "file:vendor/javaabu/manifest"` in `package.json`. The Vite plugin also resolves `@javaabu/manifest/inertia` itself.
+Everything ships in `vendor/javaabu/manifest/dist`. Import it by path, or as `@javaabu/manifest/*` with `"@javaabu/manifest": "file:vendor/javaabu/manifest"` in `package.json`, or from npm (`npm install -D @javaabu/manifest`, at the same version as the Composer package). The Vite plugin also resolves `@javaabu/manifest/inertia` itself.
 
 ## `@javaabu/manifest/vite` (`dist/vite.js`)
 

@@ -21,3 +21,4 @@ Initial development of v1.0:
 - Under Octane, required assets are recorded in the request's sandbox, so they're injected into the request that required them and don't leak into the next one (#18).
 - `manifest:types` writes correct paths for a `baseUrl` of `.`, `./` or one starting with `./` or containing `..`, and for a `--path` starting with `./` (#18).
 - `manifest:types` keeps empty objects in `tsconfig.json` as `{}` instead of rewriting them as `[]` (#18).
+- `@javaabu/manifest` is published to npm, with provenance, from the same release tags as the Composer package.

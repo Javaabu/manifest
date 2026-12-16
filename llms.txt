@@ -22,7 +22,7 @@ Paths are relative to this file. In an app, that's vendor/javaabu/manifest/.
 
 - [Introduction](docs/intro.md): what the package does
 - [Requirements](docs/requirements.md): PHP, Laravel, Node and Vite versions
-- [Installation & Setup](docs/installation-and-setup.md): the Vite plugin, Inertia, TypeScript, config file
+- [Installation & Setup](docs/installation-and-setup.md): the Vite plugin (from vendor/ or npm), Inertia, TypeScript, config file
 - [Registering assets](docs/basic-usage/registering-assets.md): the Package API, types, dependencies, aliases, pages, npm, dist, manifest:list
 - [Loading assets in Blade](docs/basic-usage/loading-assets.md): RequiresAssets, DeclaresAssets, @manifestRequire, injection, directives, CSP
 - [Vite](docs/basic-usage/vite.md): the plugin, its options (including packages' Vite plugins), discovery, Docker, path repositories
