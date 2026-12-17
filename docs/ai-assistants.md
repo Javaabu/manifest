@@ -3,7 +3,7 @@ title: AI assistants
 sidebar_position: 1.35
 ---
 
-The docs are plain Markdown, written for people and AI coding assistants alike. The package ships them, so they always match the version you have installed.
+These docs are plain Markdown, and they ship with the package. Your AI assistant can read them straight from `vendor/`, and they'll always match the version you have installed.
 
 | File | What |
 | --- | --- |

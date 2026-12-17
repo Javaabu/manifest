@@ -3,7 +3,7 @@ title: Building a package
 sidebar_position: 1
 ---
 
-This page is the checklist for a package that ships frontend code through manifest. The reference packages are in this repository, in [`tests/Fixtures/app/vendor/acme`](https://github.com/Javaabu/manifest/tree/main/tests/Fixtures/app/vendor/acme): `filters` (Blade components, React, TypeScript, Inertia pages) and `widgets` (Sass, plain JS, Vue, prebuilt dist).
+This page walks you through building a package that ships frontend code, from registering it to documenting it. If you'd rather start from working code, there are two example packages in this repository, in [`tests/Fixtures/app/vendor/acme`](https://github.com/Javaabu/manifest/tree/main/tests/Fixtures/app/vendor/acme): `filters` (Blade components, React, TypeScript, Inertia pages) and `widgets` (Sass, plain JS, Vue, prebuilt dist).
 
 # Layout
 
@@ -74,7 +74,7 @@ See [Loading assets in Blade](../basic-usage/loading-assets).
 
 # 3. npm dependencies
 
-Your JS and CSS are built by the **app's** Vite, from the app's `node_modules`. Every npm package your code imports must be declared:
+The **app's** Vite builds your JS and CSS, using the app's `node_modules`. The app has no way of knowing what your code imports unless you say so, so declare every npm package you use:
 
 ```php
 $package->npm(
@@ -87,7 +87,7 @@ Ranges use npm syntax (`^`, `~`, `>=`, `||`, x-ranges, hyphen ranges). Git and `
 
 ## Pages-only dependencies
 
-A Blade app builds your registered assets, but never your Inertia pages or the code apps import through your alias. Declare what only those need with `for: 'pages'`, so Blade apps aren't asked to install it:
+A Blade app builds your registered assets, but never your Inertia pages, or the code apps import through your alias. It would be annoying to be asked to install packages for those. Declare what only they need with `for: 'pages'`, and Blade apps won't be:
 
 ```php
 $package
@@ -101,7 +101,7 @@ $package
 
 `for` takes `'assets'` (the default) or `'pages'`, or the `NpmScopes` enum. `@inertiajs/*` packages always count as pages, wherever they're declared. If a registered asset imports something (a Blade island that renders React, say), it belongs in the assets.
 
-When you ship [pages for several frontends](../basic-usage/inertia-pages#pages-for-react-and-vue-apps), declare what each one's pages need with `frontend`. These always count as pages' dependencies, whatever `for` says:
+When you ship [pages for several frontends](../basic-usage/inertia-pages#pages-for-react-and-vue-apps), use `frontend` to say what each one needs. A React app then isn't asked to install Vue's packages. Dependencies with a `frontend` always count as pages' dependencies, whatever `for` says:
 
 ```php
 $package
@@ -117,7 +117,7 @@ php artisan manifest:check
 
 It lists every npm package the app's Laravel packages need: their `npm()` dependencies, `sass` for Sass styles, React or Vue and their Vite plugins for `react()` / `vue()` assets, and `vite` and `laravel-vite-plugin`. It checks what the registered assets need, and what pages need when the app's `package.json` has an Inertia adapter (`@inertiajs/react`, `@inertiajs/vue3`, …). So a Blade app isn't asked for packages only Inertia pages use. Choose yourself with `--scope=assets`, `--scope=pages` or both. Each is checked against `package.json` and the installed version in `node_modules`, and the command prints the install command for the app's package manager (npm, pnpm, Yarn or Bun). It exits with an error when something is missing, so it can run in CI.
 
-Keep your package's own `package.json` for developing the package: Vite, TypeScript, and the dependencies above as dev dependencies so your tests and builds work. Apps never install it.
+Your package can still have its own `package.json`, but it's only for you. Apps never install it. Use it for Vite, TypeScript, and the dependencies above (as dev dependencies), so your tests and builds work.
 
 # 4. TypeScript
 
@@ -139,7 +139,7 @@ Apps get the same mapping from `php artisan manifest:types`.
 
 # 5. A Vite plugin (optional)
 
-If your package needs build-time behaviour (virtual modules, files generated from PHP, HMR for something that isn't a module), ship a Vite plugin and register it. The app's `manifest()` runs it, so apps don't add a line to `vite.config.js` for your package:
+Most packages don't need this. But if yours has to do something during the build (virtual modules, files generated from PHP, HMR for something that isn't a module), you can ship a Vite plugin and register it. The app's `manifest()` runs it, so nobody has to edit `vite.config.js` for your package:
 
 ```php
 $package->vitePlugin('../dist/vite.js', ['watch' => ['lang']]);
@@ -173,7 +173,7 @@ Keep the factory usable on its own too (`plugins: [manifest({ plugins: { localiz
 
 # 6. Prebuilt assets (optional)
 
-To support apps that don't build with Vite, ship a `dist` built with the preset:
+Not every app builds with Vite. To support the ones that don't, ship a `dist` folder, built with our preset:
 
 ```js
 // vite.config.js in the package
@@ -203,7 +203,7 @@ vendor/bin/testbench manifest:list
 
 # 8. Document for app developers
 
-Tell them, in your docs:
+The people installing your package shouldn't have to read this page. In your own docs, tell them:
 
 - to add the Vite plugin, if your package has no `dist`,
 - to run `php artisan manifest:check`,

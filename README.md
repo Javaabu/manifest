@@ -5,7 +5,9 @@
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/javaabu/manifest.svg)](https://packagist.org/packages/javaabu/manifest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE.md)
 
-Ship CSS, Sass, JS, TypeScript, React and Vue from Laravel packages. A package registers its assets in its service provider. Its Blade components load them on the pages they render on, the app's own Vite builds them, Inertia renders the package's pages, and apps override any single file.
+Ship CSS, Sass, JS, TypeScript, React and Vue from your Laravel packages, without asking every app to wire them up by hand.
+
+You register the assets in your package's service provider. From there, your Blade components load what they need on the pages that use them, the app's own Vite builds everything, and Inertia can render your package's pages. If an app wants to change something, it overrides just that one file.
 
 ```php
 // In a package's service provider
@@ -47,7 +49,7 @@ export default defineConfig({
 ```
 
 ```bash
-php artisan manifest:check   # installs what packages need from npm
+php artisan manifest:check   # shows which npm packages are missing, and how to install them
 php artisan manifest:types   # TypeScript paths and Inertia page types
 ```
 
@@ -56,7 +58,7 @@ php artisan manifest:types   # TypeScript paths and Inertia page types
 | An app | [Installation & Setup](docs/installation-and-setup.md), [Loading assets in Blade](docs/basic-usage/loading-assets.md), [Inertia pages](docs/basic-usage/inertia-pages.md) |
 | A package | [Registering assets](docs/basic-usage/registering-assets.md), [Building a package](docs/advanced-usage/building-a-package.md) |
 
-The reference packages are in [`tests/Fixtures/app/vendor/acme`](tests/Fixtures/app).
+Want to see real ones? There are two small example packages in [`tests/Fixtures/app/vendor/acme`](tests/Fixtures/app).
 
 ## Testing
 

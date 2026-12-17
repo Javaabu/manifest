@@ -26,7 +26,7 @@ php artisan vendor:publish --tag=manifest-dist --force
 
 # Composer scripts
 
-Nothing is needed for discovery: it runs after `package:discover`, which Laravel's default `post-autoload-dump` script already runs. To publish prebuilt files on every update:
+You don't need to add anything for discovery. It runs after `package:discover`, which Laravel's default `post-autoload-dump` script already takes care of. If you publish prebuilt files, you can have Composer do it on every update:
 
 ```json
 "post-update-cmd": [

@@ -3,7 +3,7 @@ title: Configuration
 sidebar_position: 5
 ---
 
-Every option has a default, and installing the package needs no configuration. Publish the file to change one:
+You can use manifest without configuring anything. If you do want to change something, publish the config file:
 
 ```bash
 php artisan vendor:publish --tag="manifest-config"
@@ -18,7 +18,7 @@ php artisan vendor:publish --tag="manifest-config"
 | `dist` | `'auto'` | When to use packages' [prebuilt assets](./prebuilt-assets): `'auto'` (when the app's build doesn't have the asset), `'always'` or `'never'`. |
 | `dist_url` | `'vendor/manifest'` | The URL path prebuilt files are served from, and published to under `public/`. |
 
-Settings that belong to Vite stay with Vite: the build directory, hot file, CSP nonce, integrity key and asset URLs are read from Laravel's `Vite` (`Vite::useBuildDirectory()`, `Vite::useCspNonce()`, …) and apply to package assets too.
+You won't find Vite's own settings here. The build directory, hot file, CSP nonce, integrity key and asset URLs all come from Laravel's `Vite` (`Vite::useBuildDirectory()`, `Vite::useCspNonce()`, …), so whatever you've set there applies to package assets too.
 
 # Vite plugin options
 

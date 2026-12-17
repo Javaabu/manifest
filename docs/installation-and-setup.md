@@ -3,13 +3,13 @@ title: Installation & Setup
 sidebar_position: 1.2
 ---
 
-Packages that ship assets usually require `javaabu/manifest` themselves, so it's often installed already. To install it directly:
+You may already have this package, since packages that ship assets usually require `javaabu/manifest` themselves. If you don't, install it with Composer:
 
 ```bash
 composer require javaabu/manifest
 ```
 
-That's enough for Blade apps whose packages ship prebuilt assets: the required styles and scripts are injected into your pages automatically. To build packages' assets with your own Vite (recommended), add the Vite plugin.
+If yours is a Blade app and its packages ship prebuilt assets, you're done: the styles and scripts each page needs are added for you. We recommend building the assets with your own Vite, though, and for that you'll need the Vite plugin.
 
 # Add the Vite plugin
 
@@ -32,7 +32,7 @@ export default defineConfig({
 })
 ```
 
-Then check that you have every npm package the Laravel packages need, and install what's missing:
+Your Laravel packages may need some npm packages too. This tells you what's missing, and gives you the command to install it:
 
 ```bash
 php artisan manifest:check
@@ -48,9 +48,9 @@ php artisan manifest:check
   npm install -D @vitejs/plugin-react
 ```
 
-Add the framework plugins your packages use (`react()`, `vue()`) to `vite.config.js` as usual. Run `npm run dev` or `npm run build` as you always do: every package's styles and scripts are part of the build.
+Add the framework plugins your packages use (`react()`, `vue()`) to `vite.config.js` as usual. Then carry on with `npm run dev` and `npm run build` as you always have. Every package's styles and scripts are now part of your build.
 
-The plugin runs `php artisan manifest:discover` when Vite starts, to find out what packages have registered. The same command also runs after every `composer install`, `update` and `dump-autoload`. If PHP isn't available where Vite runs (a Node-only CI step, say), the plugin uses the last `bootstrap/cache/manifest.json` instead. See [Vite](./basic-usage/vite) for the options.
+Behind the scenes, the plugin runs `php artisan manifest:discover` when Vite starts, to find out what your packages have registered. The same command also runs after every `composer install`, `update` and `dump-autoload`. If PHP isn't available where Vite runs (a Node-only CI step, say), the plugin uses the last `bootstrap/cache/manifest.json` instead. See [Vite](./basic-usage/vite) for the options.
 
 If you'd rather import the plugin by package name, install it from npm, or add the Composer package as a local npm dependency:
 
@@ -72,7 +72,7 @@ The npm package is published from the same tags as the Composer package. Keep th
 
 # Inertia apps
 
-Resolve pages with `resolvePage()`, so `Inertia::render('filters::Index')` finds the package's page:
+Use `resolvePage()` to resolve your pages. It finds your own pages as before, and package pages like `Inertia::render('filters::Index')` too:
 
 ```tsx
 // resources/js/app.tsx
@@ -92,7 +92,7 @@ The Vite plugin resolves `@javaabu/manifest/inertia` itself, so there's nothing 
 
 # TypeScript
 
-Let TypeScript know about the packages' import aliases and pages:
+TypeScript doesn't know about your packages' import aliases and pages yet. One command fixes that:
 
 ```bash
 php artisan manifest:types
@@ -102,7 +102,7 @@ This adds a `paths` entry for each package (`@javaabu/filters` → `./vendor/jav
 
 # Publishing the config file
 
-Publishing the config file is optional:
+The defaults suit most apps, so you only need to publish the config file if you want to change something:
 
 ```bash
 php artisan vendor:publish --tag="manifest-config"

@@ -5,7 +5,7 @@ sidebar_position: 4
 
 # Faking the manifest
 
-In a package's tests, or an app's, `Manifest::fake()` records what's required and what's injected, and prints simple tags instead of asking Vite. No build or dev server is needed:
+You shouldn't have to build your assets just to test that a page loads them. Call `Manifest::fake()` in your tests, and manifest records what's required and injected, and prints simple tags instead of asking Vite:
 
 ```php
 <?php
@@ -34,7 +34,7 @@ class FilterBarTest extends TestCase
 }
 ```
 
-The fake keeps every registered package. It records across requests and outside them, such as `Blade::render()` in a test.
+Your registered packages are all still there. The fake keeps recording across requests, and outside them too, such as when you call `Blade::render()` in a test.
 
 | Method | Asserts |
 | --- | --- |
@@ -55,11 +55,11 @@ The fake's tags look like this, with the entry path relative to the app:
 
 # Without the fake
 
-Without the fake, tags come from Laravel's `Vite`. In tests you can use Laravel's `$this->withoutVite()`, which prints no tags, or write a `public/build/manifest.json` for the test.
+If you don't use the fake, the tags come from Laravel's `Vite`, which expects a build. You can either use Laravel's `$this->withoutVite()`, which prints no tags, or write a `public/build/manifest.json` for the test.
 
 # View assertions
 
-Injection keeps the response's view, so `assertViewIs()`, `assertViewHas()` and `viewData()` work on pages that had assets injected:
+Injecting assets doesn't get in the way of Laravel's view assertions, so `assertViewIs()`, `assertViewHas()` and `viewData()` work on pages that had assets injected:
 
 ```php
 $this->get('/reports')
@@ -73,7 +73,7 @@ $this->get('/reports')
 
 # Registration
 
-Check registration in a package's test suite with `manifest:list`:
+To check that your package registers everything properly, use `manifest:list` in its tests:
 
 ```php
 $this->artisan('manifest:list', ['package' => 'filters'])->assertSuccessful();

@@ -3,7 +3,7 @@ title: Inertia pages
 sidebar_position: 4
 ---
 
-Packages ship Inertia pages, and apps render them by name:
+A package can ship whole Inertia pages, not just components. You render them by name, with the package's name in front:
 
 ```php
 use Inertia\Inertia;
@@ -13,11 +13,11 @@ return Inertia::render('filters::Reports/Show', [
 ]);
 ```
 
-`filters::Reports/Show` is `resources/js/Pages/Reports/Show.tsx` (or `.jsx`, `.vue`, `.ts`, `.js`, `.svelte`) in the `filters` package, or the app's override of it.
+Here, `filters::Reports/Show` is the file `resources/js/Pages/Reports/Show.tsx` (or `.jsx`, `.vue`, `.ts`, `.js`, `.svelte`) in the `filters` package. If the app has overridden that page, its version is rendered instead.
 
 # In the package
 
-Register the pages folder:
+Tell manifest that your package has pages:
 
 ```php
 $this->registerAssets('filters', __DIR__ . '/../resources', function (Package $package) {
@@ -31,7 +31,7 @@ $this->registerAssets('filters', __DIR__ . '/../resources', function (Package $p
 });
 ```
 
-Each page is a component with a default export, as in an app:
+Write each page just as you would in an app, as a component with a default export:
 
 ```tsx
 // resources/js/Pages/Reports/Show.tsx
@@ -49,11 +49,11 @@ export default function Show({ report }: { report: { id: number; title: string }
 }
 ```
 
-Import the package's own code relatively, or through its alias (`@javaabu/filters/...`). Bare imports (`react`, `@inertiajs/react`, `@javaabu/forms`) resolve from the app's `node_modules`, so declare them with `->npm()`.
+You can import your package's own code with relative paths, or through its alias (`@javaabu/filters/...`). Anything from npm (`react`, `@inertiajs/react`, `@javaabu/forms`) comes from the app's `node_modules`, so remember to declare it with `->npm()`.
 
 ## Pages for React and Vue apps
 
-To support apps on different frontends, write the pages once for each, in separate folders, and register both:
+Some of the apps using your package may be built with React, and others with Vue. Manifest can't turn one into the other, so you'll need to write your pages for both. Put each set in its own folder, and register them together:
 
 ```php
 $package
@@ -62,15 +62,17 @@ $package
     ->npm(peer_dependencies: ['@inertiajs/vue3' => '^2.0 || ^3.0'], frontend: 'vue');
 ```
 
-`Inertia::render('filters::Index')` is then `js/Pages/React/Index.tsx` in a React app and `js/Pages/Vue/Index.vue` in a Vue app. The app only builds its own frontend's folder, and `manifest:check` only asks for that frontend's npm packages.
+Your controllers stay the same. `Inertia::render('filters::Index')` gives a React app `js/Pages/React/Index.tsx`, and a Vue app `js/Pages/Vue/Index.vue`. Each app only builds the pages for its own frontend, and `manifest:check` only asks for that frontend's npm packages. You can register pages for `react`, `vue` and `svelte`.
 
-- The frontends are `react`, `vue` and `svelte`.
-- Don't put one frontend's folder inside another's (`js/Pages` and `js/Pages/Vue`): the outer one would include both.
-- Use the same page names and props in each folder, since controllers don't know which is rendered.
-- Keep shared logic in plain `.ts` files. Don't export both frontends' components from one `index.ts`, or importing your alias pulls in both.
-- If you only support one frontend, `->pages(['react' => 'js/Pages'])` gives Vue apps a clear message instead of a build error.
+A few tips:
 
-See [Choosing the frontend](#choosing-the-frontend) for how the app's is found.
+- Keep the folders side by side. If one is inside the other (`js/Pages` and `js/Pages/Vue`), the outer one includes both.
+- Use the same page names and props in each folder, because your controllers don't know which one will be rendered.
+- Put shared logic in plain `.ts` files, so you only write it once.
+- Don't export both frontends' components from the same `index.ts`. An app that imports your alias would end up with both.
+- Only support React? Register your pages as `->pages(['react' => 'js/Pages'])`. Vue apps then get a message explaining the problem, instead of a confusing build error.
+
+Curious how manifest knows which one the app uses? See [Choosing the frontend](#choosing-the-frontend).
 
 # In the app
 
@@ -110,23 +112,27 @@ createInertiaApp({
 
 ## Server rendering
 
-Use the same `resolve` in `resources/js/ssr.tsx`. The plugin leaves SSR builds' inputs alone, and resolves `@javaabu/manifest/inertia` there too.
+Use the same `resolve` function in `resources/js/ssr.tsx`. `@javaabu/manifest/inertia` works there too, and the plugin doesn't add anything to your SSR build's inputs.
 
 # Choosing the frontend
 
-For packages with [pages for several frontends](#pages-for-react-and-vue-apps), manifest uses the one whose Inertia adapter is in the app's `package.json`: `@inertiajs/react`, `@inertiajs/vue3` or `@inertiajs/svelte`. Having `react` or `vue` installed doesn't count, so a React app can use Vue for a widget.
+Some packages ship [pages for several frontends](#pages-for-react-and-vue-apps). You normally don't have to choose, because manifest looks for an Inertia adapter in your `package.json`: `@inertiajs/react`, `@inertiajs/vue3` or `@inertiajs/svelte`. It doesn't look at `react` or `vue` themselves, so a React app can still use Vue for the odd widget.
 
-Set it in `config/manifest.php` when that can't work:
+Sometimes manifest can't work it out, and you'll need to set it in `config/manifest.php`:
 
 ```php
 'frontend' => 'vue',
 ```
 
-- `package.json` has several adapters,
-- it isn't in the Laravel app's root,
-- or production doesn't have it, and you use inertia-laravel's `inertia.pages.ensure_pages_exist`, which looks for pages during requests. Otherwise the frontend only matters when building.
+You'll need this if:
 
-When a package has no pages for the app's frontend, or manifest can't tell which it is, the rest of the package still works. Vite and `manifest:check` warn about it, and rendering one of its pages throws `Page not found: …` with the reason. Restart `npm run dev` after changing the adapter or the setting.
+- your `package.json` has more than one adapter,
+- your `package.json` isn't in the root of your Laravel app, or
+- you've turned on inertia-laravel's `inertia.pages.ensure_pages_exist`, and don't deploy `package.json` to production. That option looks for pages during requests. Without it, the frontend only matters when you build.
+
+If a package doesn't have pages for your frontend, or manifest can't tell which one you use, only its pages are affected. The rest of the package keeps working. Vite and `manifest:check` will warn you, and opening one of those pages gives you a `Page not found: …` error that says why.
+
+If you switch adapters or change the setting while `npm run dev` is running, restart it.
 
 # How names resolve
 
@@ -143,7 +149,7 @@ resolve: (name) =>
   resolvePage(name, (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob("./pages/**/*.tsx"))),
 ```
 
-Package pages are code-split like the app's: each is its own chunk, loaded when it's visited.
+Package pages don't weigh down the rest of your app. Each one is its own chunk, and is only loaded when someone visits it.
 
 Other helpers from `@javaabu/manifest/inertia`:
 
@@ -157,17 +163,17 @@ Other helpers from `@javaabu/manifest/inertia`:
 
 # Overriding a page
 
-Copy the page into the app and change it:
+To change a package's page, copy it into your app and edit it:
 
 ```bash
 php artisan manifest:override filters js/Pages/Reports/Show.tsx
 ```
 
-It's at `resources/vendor/filters/js/Pages/Reports/Show.tsx`, and it wins. Its relative imports (`../../components/FilterBar`) still resolve to the package's files, unless you've overridden those too. See [Overriding assets](./overriding-assets).
+Your copy is at `resources/vendor/filters/js/Pages/Reports/Show.tsx`, and it's now used instead of the package's. Its relative imports (`../../components/FilterBar`) still resolve to the package's files, unless you've overridden those too. See [Overriding assets](./overriding-assets).
 
 # Testing
 
-inertia-laravel checks that a page exists in `assertInertia()`, and on v3 also when rendering if `inertia.pages.ensure_pages_exist` is on. The package registers its pages with that check on inertia-laravel v2 and v3, so package pages pass it with no setup in your tests:
+inertia-laravel checks that a page exists in `assertInertia()`, and on v3 also when rendering if `inertia.pages.ensure_pages_exist` is on. Manifest tells that check about package pages, on both inertia-laravel v2 and v3, so your tests need no extra setup:
 
 ```php
 $this->get('/reports/1')

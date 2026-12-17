@@ -3,7 +3,7 @@ title: Vite
 sidebar_position: 3
 ---
 
-The Vite plugin builds packages' assets with the app's own Vite, and lets the app's code import packages' JavaScript. It ships inside the Composer package, at `vendor/javaabu/manifest/dist/vite.js`.
+With the Vite plugin, your packages' assets are built along with your own, and you can import packages' JavaScript in your code. There's nothing extra to install, because the plugin comes inside the Composer package, at `vendor/javaabu/manifest/dist/vite.js`.
 
 ```js
 // vite.config.js
@@ -32,7 +32,7 @@ export default defineConfig({
 - **Applies overrides.** An app's copy of a package file in `resources/vendor/{package}/...` is used wherever the package uses that file. See [Overriding assets](./overriding-assets).
 - **Shares the app's npm packages.** Bare imports in package files (`react`, `vue`, `@javaabu/onu`) resolve from the app's `node_modules`, so there's a single copy of React or Vue even when a package lives outside the app.
 - **Provides `@javaabu/manifest/inertia`** for [Inertia pages](./inertia-pages).
-- **Runs packages' Vite plugins.** Packages that need build-time behaviour register a Vite plugin, and `manifest()` runs it. You don't add one plugin per package to `vite.config.js`.
+- **Runs packages' Vite plugins.** Some packages need a Vite plugin of their own. `manifest()` runs those for you, so you don't have to add one to `vite.config.js` for each package.
 
 # Options
 
@@ -60,7 +60,7 @@ export default defineConfig({
 })
 ```
 
-`inputs()` runs discovery from the current directory if Vite hasn't yet.
+If Vite hasn't run discovery yet, `inputs()` runs it from the current directory.
 
 `manifest()` returns an array: its own plugin (also at `.plugin`), then the packages' plugins. Vite flattens it, so use it as one plugin. Packages' plugins are found by running discovery from the directory Vite runs in, before Vite applies a `root` from the config.
 
@@ -70,18 +70,18 @@ export default defineConfig({
 php artisan manifest:discover
 ```
 
-It runs by itself:
+You'll rarely need to run this yourself. It already runs:
 
 - when Vite starts (the `discover` option),
 - after `php artisan package:discover`, which Laravel apps run on every `composer install`, `update` and `dump-autoload`. It runs in a fresh process, so newly installed packages are included.
 
-Run it by hand if you build without PHP (copy `bootstrap/cache/manifest.json` into the build, and set `discover: false`).
+The exception is when you build somewhere without PHP. In that case, run it beforehand, copy `bootstrap/cache/manifest.json` into the build, and set `discover: false`.
 
-Paths in the file are relative to the app's root, so it works when PHP runs in a container and Node on the host.
+The paths in the file are relative to the app's root, so it doesn't matter if PHP runs in a container and Node runs on your machine.
 
 # Docker and Sail
 
-When PHP only runs in a container, tell the plugin how to run artisan:
+If PHP only runs in a container, tell the plugin how to reach artisan:
 
 ```js
 manifest({ discover: "./vendor/bin/sail artisan manifest:discover" })
@@ -89,8 +89,8 @@ manifest({ discover: "./vendor/bin/sail artisan manifest:discover" })
 
 # Path repositories
 
-Packages installed from a Composer `path` repository are symlinked into `vendor/`. The plugin handles that: it resolves the package's imports from the app, allows Vite to serve the real folder, and writes the build manifest with the `vendor/...` paths Laravel looks up.
+When you're working on a package locally, you'll often install it from a Composer `path` repository, which symlinks it into `vendor/`. This works without any extra setup. The plugin resolves the package's imports from the app, allows Vite to serve the real folder, and writes the build manifest with the `vendor/...` paths Laravel looks up.
 
 # Without Vite
 
-Apps that don't build with Vite, or that are missing a package's asset in their build, use the package's [prebuilt assets](../advanced-usage/prebuilt-assets) when the package has them.
+If you don't use Vite, or your build doesn't include a package's asset yet, manifest falls back to the package's [prebuilt assets](../advanced-usage/prebuilt-assets) when the package has them.

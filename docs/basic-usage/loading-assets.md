@@ -3,7 +3,7 @@ title: Loading assets in Blade
 sidebar_position: 2
 ---
 
-An asset loads on a page when something on the page **requires** it. Required assets are printed once each, in dependency order, wherever the page asks for them. If the page doesn't ask, they're injected for it.
+A page only loads the assets that something on it **requires**. Usually that something is a Blade component, and you don't have to do anything beyond using it. Each asset is printed once, after the assets it depends on. You can choose where the tags go, or leave it to manifest.
 
 # Requiring assets
 
@@ -30,9 +30,9 @@ class FilterBar extends Component
 }
 ```
 
-Whenever `<x-filters::filter-bar />` renders, `filters::filter-bar` and its dependencies load. The attribute takes several assets, and can be repeated. Subclasses inherit it, so a component extending `FilterBar` needs the same assets plus its own.
+Now, whenever `<x-filters::filter-bar />` renders, `filters::filter-bar` and everything it depends on load with it. You can list several assets in the attribute, or repeat it. Subclasses inherit it, so a component that extends `FilterBar` gets the same assets plus its own.
 
-When the assets depend on the component's props, implement `DeclaresAssets`:
+Sometimes the assets a component needs depend on its props. In that case, implement `DeclaresAssets`:
 
 ```php
 use Javaabu\Manifest\Contracts\DeclaresAssets;
@@ -52,7 +52,7 @@ class DatePicker extends Component implements DeclaresAssets
 }
 ```
 
-Both work together: the attribute's assets, then `requiredAssets()`.
+You can use both on the same component. The attribute's assets come first, then the ones from `requiredAssets()`.
 
 ## From an anonymous component or a view
 
@@ -77,13 +77,13 @@ Manifest::require(['filters::filter-bar']);
 Manifest::require('filters');          // every asset of the package
 ```
 
-Call it anywhere during the request: a controller, a view composer, middleware.
+You can call this anywhere during the request, such as in a controller, a view composer or middleware.
 
-An unknown asset, or a broken dependency, throws when it's required, so the error shows up on the view or line that required it.
+If you mistype an asset's name, or one of its dependencies doesn't exist, you get an exception right there, so the error points at the view or line that caused it.
 
 # Automatic injection
 
-With nothing else in the layout, the required assets are injected into the response:
+You don't need to add anything to your layout. Once the page has rendered, manifest puts the required assets into the response:
 
 - styles just before `</head>`,
 - scripts just before `</body>`,
@@ -101,9 +101,11 @@ With nothing else in the layout, the required assets are injected into the respo
 </html>
 ```
 
-Only HTML responses are touched. JSON responses, downloads, streamed and file responses, redirects and Inertia requests (`X-Inertia`) are left alone, and so are pages with nothing required. A fragment without `</head>` or `</body>`, such as an HTMX partial, gets nothing injected, because there's nowhere to put the tags. Place them yourself with the directives if a fragment needs them.
+This only happens to HTML responses. JSON, downloads, streamed and file responses, redirects and Inertia requests (`X-Inertia`) are left alone, and so are pages that don't require anything.
 
-Injection runs as global middleware (`Javaabu\Manifest\Http\Middleware\InjectAssets`), which the package adds itself. To use only the directives, turn it off:
+Fragments without a `</head>` or `</body>`, such as HTMX partials, don't get anything injected either, because there's nowhere to put the tags. If a fragment needs its assets, place them yourself with the directives below.
+
+The work is done by a global middleware (`Javaabu\Manifest\Http\Middleware\InjectAssets`), which the package adds for you. If you only want to use the directives, turn injection off:
 
 ```php
 // config/manifest.php
@@ -111,6 +113,8 @@ Injection runs as global middleware (`Javaabu\Manifest\Http\Middleware\InjectAss
 ```
 
 # Placing assets yourself
+
+When the order matters, say because your own CSS should come first, use the directives to choose where the tags go:
 
 ```blade
 <!DOCTYPE html>
@@ -137,11 +141,13 @@ Injection runs as global middleware (`Javaabu\Manifest\Http\Middleware\InjectAss
 | `@manifestScripts('filters::filter-bar')` | requires `filters::filter-bar` and prints it, with what it depends on |
 | `@manifestScripts('filters', 'widgets::chart')` | several at once |
 
-The directives are filled in at the end of the request, so `@manifestStyles` in `<head>` also gets the styles of components rendered further down the page. Directives for a package or an asset are filled first, and the catch-all `@manifestStyles` / `@manifestScripts` gets the rest. Whatever a directive prints isn't injected again. Auto-injection only adds what no directive printed.
+You might wonder how `@manifestStyles` in `<head>` can know about components further down the page. It's because the directives are only filled in at the end of the request, once everything has rendered.
+
+Directives for a specific package or asset are filled first, and the plain `@manifestStyles` and `@manifestScripts` get whatever is left. Nothing is printed twice: automatic injection only adds what no directive has printed.
 
 ## Outside a request
 
-The directives need the response to be filled in. For a view rendered on its own, such as a mailable or a PDF, render the tags directly, after the content that requires them:
+The directives are filled in when the response is sent, so they don't work for a view you render on its own, such as a mailable or a PDF. There, ask for the tags yourself, after rendering the content that requires them:
 
 ```php
 $body = view('reports.show', ['report' => $report])->render();
@@ -154,7 +160,7 @@ Each asset is still printed only once.
 
 # Vite, CSP and cache busting
 
-Tags are printed by Laravel's own `Illuminate\Foundation\Vite`, the class behind `@vite`:
+The tags come from Laravel's own `Illuminate\Foundation\Vite`, the class behind `@vite`, so what you already know about it still applies:
 
 - In development (`npm run dev`), they point at the Vite dev server, with hot reloading.
 - After `npm run build`, they point at the hashed files in `public/build`, so URLs change when the files do. Imports are preloaded with `<link rel="modulepreload">`.
@@ -170,4 +176,4 @@ public function boot(): void
 }
 ```
 
-A missing build (no `public/build/manifest.json`, or an asset that isn't in it) throws Vite's usual error, unless the package ships [prebuilt assets](../advanced-usage/prebuilt-assets).
+If you haven't built your assets yet (there's no `public/build/manifest.json`, or the asset isn't in it), you'll see Vite's usual error, unless the package ships [prebuilt assets](../advanced-usage/prebuilt-assets).

@@ -3,7 +3,7 @@ title: Registering assets
 sidebar_position: 1
 ---
 
-A package registers its assets in its service provider. Use the `RegistersAssets` trait and give it the package's name and its `resources` folder:
+You register your package's assets in its service provider. Add the `RegistersAssets` trait, then tell it your package's name and where its `resources` folder is:
 
 ```php
 <?php
@@ -33,9 +33,9 @@ class FiltersServiceProvider extends ServiceProvider
 }
 ```
 
-`registerAssets()` works from `register()` or `boot()`, in whatever order the providers load. The callback runs when the manifest is first used. Add `javaabu/manifest` to the package's `require` in `composer.json`.
+You can call `registerAssets()` from either `register()` or `boot()`, and it doesn't matter which order the providers load in, because the callback only runs when the manifest is first used. Remember to add `javaabu/manifest` to the `require` section of your package's `composer.json`.
 
-Without the trait, use the facade from `boot()`:
+If you'd rather not use the trait, use the facade from `boot()`:
 
 ```php
 use Javaabu\Manifest\Facades\Manifest;
@@ -44,17 +44,17 @@ Manifest::package('filters', __DIR__ . '/../resources')
     ->style('filters', 'css/filters.css');
 ```
 
-Calling `Manifest::package('filters')` again, without the path, returns the same package, so you can add more assets later, such as optional ones behind a feature check.
+Call `Manifest::package('filters')` again without the path and you get the same package back. That's handy for adding assets later, such as optional ones behind a feature check.
 
 Each package needs its own name. If a name is already registered from a different folder, manifest throws an `InvalidAssetException` that shows both folders.
 
 # Names
 
-Assets are namespaced by package: `filters::filter-bar` is the `filter-bar` asset of the `filters` package. Package names are lowercase letters, numbers and dashes. Asset names may also contain dots and slashes (`forms::inputs/select`). Names are unique within a package, so a style and a script can't share one.
+Every asset's name starts with its package, the same way Laravel's views do: `filters::filter-bar` is the `filter-bar` asset of the `filters` package. Package names are lowercase letters, numbers and dashes. Asset names may also contain dots and slashes (`forms::inputs/select`). Names are unique within a package, so a style and a script can't share one.
 
 # Asset types
 
-The type comes from the entry's extension:
+You don't have to say what type an asset is. Manifest works it out from the file's extension:
 
 | Method | Extensions | Printed as |
 | --- | --- | --- |
@@ -63,9 +63,9 @@ The type comes from the entry's extension:
 | `react($name, $entry)` | any script extension | a script, marked as needing React |
 | `vue($name, $entry)` | any script extension | a script, marked as needing Vue |
 
-`react()` and `vue()` render the same tag as `script()`. They tell [`manifest:check`](../advanced-usage/building-a-package#npm-dependencies) that the app needs `react`, `react-dom` and `@vitejs/plugin-react`, or `vue` and `@vitejs/plugin-vue`. A Sass style tells it the app needs `sass`.
+`react()` and `vue()` print the same tag as `script()`. The difference is that they let [`manifest:check`](../advanced-usage/building-a-package#npm-dependencies) know that the app needs `react`, `react-dom` and `@vitejs/plugin-react`, or `vue` and `@vitejs/plugin-vue`. In the same way, registering a Sass file tells it the app needs `sass`.
 
-Entries are paths relative to the folder you passed to `registerAssets()`. Registering a script as a style, or the other way round, throws.
+Entries are paths relative to the folder you passed to `registerAssets()`. If you register a script as a style, or the other way round, you'll get an exception.
 
 ## A script's own CSS
 
@@ -79,11 +79,11 @@ import TomSelect from "tom-select"
 document.querySelectorAll<HTMLSelectElement>("[data-select]").forEach((element) => new TomSelect(element))
 ```
 
-Vite prints the `<link>` for an imported stylesheet next to the script. For CSS that must be in `<head>` before the page paints, register it as its own style and make the script depend on it.
+Vite prints the `<link>` for an imported stylesheet next to the script, which can be too late for some styles. If the CSS has to be in `<head>` before the page is first drawn, register it as its own style and make the script depend on it.
 
 # Dependencies
 
-`depends_on` lists assets that must load first. Bare names are in the same package, and `package::name` can be in any package:
+If an asset needs others to load before it, list them in `depends_on`. Use the plain name for assets in your own package, and `package::name` for assets in another:
 
 ```php
 $package
@@ -91,9 +91,9 @@ $package
     ->script('filter-bar', 'js/filter-bar.ts', depends_on: ['base', 'forms::select']);
 ```
 
-Requiring `filters::filter-bar` loads `filters::base`, then `forms::select` (and whatever it depends on), then `filters::filter-bar`, each once. A dependency on an asset nobody registered, or a cycle, throws a clear error while the page renders.
+Requiring `filters::filter-bar` loads `filters::base`, then `forms::select` (and whatever it depends on), then `filters::filter-bar`, each once. If a dependency doesn't exist, or two assets depend on each other, you'll get a clear error when the page renders.
 
-Dependencies decide the order of tags. A script that imports another package's code (`import { select } from '@javaabu/forms-blade'`) doesn't need a dependency for that: Vite bundles the import. Add one when the order of the tags matters, as with stylesheets or scripts that set up globals.
+You don't need a dependency just because a script imports another package's code (`import { select } from '@javaabu/forms-blade'`), since Vite takes care of imports. Add one when the order of the tags on the page matters, as it does for stylesheets, or scripts that set up globals.
 
 # Several at once
 
@@ -111,7 +111,7 @@ $package
 
 # HTML attributes
 
-Extra attributes for an asset's tag:
+You can add extra attributes to an asset's tag:
 
 ```php
 $package->script('editor', 'js/editor.ts', attributes: ['data-turbo-track' => 'reload']);
@@ -135,7 +135,7 @@ import { FilterBar } from "@javaabu/filters"
 import { useFilters } from "@javaabu/filters/hooks/use-filters"
 ```
 
-Pick another alias when `@javaabu/{name}` is also an npm package the app might install. The Vite plugin warns when an alias shadows an installed npm package, and the alias wins. For example, javaabu/forms (Blade) shouldn't use `@javaabu/forms`, which is the React library's npm name.
+Watch out for aliases that are also the name of an npm package. For example, javaabu/forms (Blade) shouldn't use `@javaabu/forms`, because that's the React library's name on npm. If an app installs both, your alias wins and the Vite plugin shows a warning, so it's best to pick a different alias.
 
 # Inertia pages
 
@@ -151,7 +151,7 @@ See [Inertia pages](./inertia-pages).
 
 # npm dependencies
 
-Package code is built by the app's Vite, so the npm packages it imports must be installed in the app. Declare them:
+The app's Vite builds your package's code, so whatever your code imports from npm has to be installed in the app. Declare what you use, so app developers can find out what to install:
 
 ```php
 $package->npm(
@@ -160,9 +160,9 @@ $package->npm(
 );
 ```
 
-Both kinds must be installed by the app. Peer dependencies are the ones that must have a single copy shared with the app (React, Vue). `php artisan manifest:check` tells the app developer what's missing. See [Building a package](../advanced-usage/building-a-package).
+The app has to install both kinds. Use peer dependencies for packages that must be shared with the app's own code, such as React and Vue, where having two copies causes trouble. `php artisan manifest:check` then tells the app developer what's missing. See [Building a package](../advanced-usage/building-a-package).
 
-Declare what only your Inertia pages (and code apps import through your alias) need with `for: 'pages'`, so Blade apps aren't asked for it. See [Pages-only dependencies](../advanced-usage/building-a-package#pages-only-dependencies). With `frontend: 'react'` (or `'vue'`, `'svelte'`), only apps on that frontend are asked for them.
+Some packages may only be needed by your Inertia pages, or by the code apps import through your alias. Declare those with `for: 'pages'`, so Blade apps aren't asked to install things they'll never use. See [Pages-only dependencies](../advanced-usage/building-a-package#pages-only-dependencies). With `frontend: 'react'` (or `'vue'`, `'svelte'`), only apps on that frontend are asked for them.
 
 # Prebuilt assets
 

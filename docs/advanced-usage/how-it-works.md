@@ -3,7 +3,7 @@ title: How it works
 sidebar_position: 8
 ---
 
-For package authors and anyone debugging.
+You don't need any of this to use manifest. It's here for when you're debugging something, or you're just curious about what happens behind the scenes.
 
 # Registration
 
@@ -65,7 +65,7 @@ Each batch of tags is printed by a clone of the app's `Illuminate\Foundation\Vit
 }
 ```
 
-`frontends` is `manifest.frontend`, or every frontend with an Inertia adapter in `package.json`. For a package with a pages folder per frontend, `pageFrontends` lists them, and `pages` is the folder for the app's, or `null` when there isn't one or `frontends` has several. PHP makes the choice, so the plugin, the generated types and Inertia's page checks agree.
+`frontends` is `manifest.frontend`, or every frontend with an Inertia adapter in `package.json`. For a package with a pages folder per frontend, `pageFrontends` lists them, and `pages` is the folder for the app's, or `null` when there isn't one or `frontends` has several. PHP makes this choice once and writes it down, so the plugin, the generated types and Inertia's page checks can't disagree.
 
 `manifest()` returns its plugin and a promise-like of the packages' plugins. Vite awaits it while it flattens the config's plugins, which runs discovery (from the current directory), imports each package's `vitePlugins` module and calls its default export with the options, the app's `plugins` settings merged in.
 
@@ -84,4 +84,4 @@ The plugin (`enforce: "pre"`):
 
 # Paths
 
-Everything PHP writes or compares is relative to the app root. PHP's `__DIR__` is the real path of a symlinked package, so `relativeToBase()` maps it back to `vendor/{name}` using `vendor/composer/installed.json`.
+Every path PHP writes or compares is relative to the app root. Symlinked packages make that harder than it sounds, because PHP's `__DIR__` gives you their real path, outside the app. That's why `relativeToBase()` maps it back to `vendor/{name}` using `vendor/composer/installed.json`.
