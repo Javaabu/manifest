@@ -9,6 +9,14 @@ For package authors and anyone debugging.
 
 `registerAssets()` uses `callAfterResolving(Manifest::class)`, so a package's callback runs when the `Manifest` singleton is first made, whichever order providers load in. `Package` validates names and entry types as you call it.
 
+# A request, end to end
+
+A Blade request goes through two phases. While the view renders, components and directives only record which assets the page needs. Once the response is built, the `InjectAssets` middleware turns that list into tags. In this example, a page renders `<x-filter-bar />`, which requires `filters::filter-bar`, and that asset depends on `filters::filters`:
+
+![Sequence diagram of one request. While the view renders, @manifestStyles prints a placeholder, and the component calls Manifest::requireFor(), which resolves dependencies and adds both assets to AssetRequirements. Afterwards InjectAssets calls Injector::inject(), which fills the placeholders (scoped ones first), gets the tags from TagRenderer and Laravel's Vite, injects what's left before </head> and </body>, and the middleware flushes the requirements.](./img/request-lifecycle.svg)
+
+Directives print placeholders instead of tags because the layout's `<head>` usually renders before the components in the body have declared what they need. The sections below cover each step.
+
 # Requirements
 
 What a request needs lives in `AssetRequirements`, a **scoped** binding, so it resets between requests under Octane and queue workers. Requiring an asset resolves it with its dependencies straight away (a depth-first walk, which detects cycles), so mistakes throw on the line that caused them. `Manifest` itself is a singleton holding the registry, but it resolves `AssetRequirements` (and the `Injector` behind `renderStyles()` and `renderScripts()`) from the current container on every call, so under Octane each request's sandbox gets its own requirements and nothing leaks into the next request.

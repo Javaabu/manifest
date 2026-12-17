@@ -22,3 +22,4 @@ Initial development of v1.0:
 - `manifest:types` writes correct paths for a `baseUrl` of `.`, `./` or one starting with `./` or containing `..`, and for a `--path` starting with `./` (#18).
 - `manifest:types` keeps empty objects in `tsconfig.json` as `{}` instead of rewriting them as `[]` (#18).
 - `@javaabu/manifest` is published to npm, with provenance, from the same release tags as the Composer package.
+- [How it works](docs/advanced-usage/how-it-works.md) has a sequence diagram of a request, from components requiring assets to the injected tags.

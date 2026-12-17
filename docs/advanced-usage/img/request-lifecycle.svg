@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 950" width="1000" height="950" role="img" aria-labelledby="title desc">
+<title id="title">The request lifecycle</title>
+<desc id="desc">Sequence diagram. While the view renders, directives print placeholders and components call Manifest::requireFor(), which resolves dependencies and adds them to AssetRequirements. Afterwards the InjectAssets middleware asks the Injector to fill the placeholders and inject what is left, using TagRenderer and Laravel's Vite for the tags, then flushes the requirements.</desc>
+<style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;fill:#101114;paint-order:stroke;stroke:#f6f6f7;stroke-width:5px;stroke-linejoin:round}
+.m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.s,.ph{font-size:12.5px;fill:#5b5f66}
+.h{font-weight:600;font-size:14.5px}
+.ph{font-weight:600}
+text.o{fill:#d94300}
+.bg{fill:#f6f6f7}
+.box{fill:#f6f6f7;stroke:#101114;stroke-width:1.5}
+.life{stroke:#101114;stroke-opacity:.35;stroke-dasharray:3 4}
+.band{fill:#101114}
+.msg{stroke:#101114;stroke-width:1.5;fill:none}
+.ret{stroke-dasharray:5 4}
+.msg .acc{stroke:#d94300}
+.tip{fill:#101114}
+.tipo{fill:#d94300}
+@media (prefers-color-scheme:dark){
+text{fill:#e8e9eb;stroke:#1d1e21}
+.s,.ph{fill:#9a9ea6}
+text.o{fill:#ff6a26}
+.bg{fill:#1d1e21}
+.box{fill:#1d1e21;stroke:#e8e9eb}
+.life,.msg{stroke:#e8e9eb}
+.band,.tip{fill:#e8e9eb}
+.msg .acc{stroke:#ff6a26}
+.tipo{fill:#ff6a26}
+}
+</style>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0 0L10 5L0 10z"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tipo" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+
+<rect class="bg" x="0" y="0" width="1000" height="950" rx="14"/>
+
+<!-- phase bands -->
+<rect class="band" x="0" y="78" width="1000" height="300" opacity=".035"/>
+<rect class="band" x="0" y="384" width="1000" height="510" opacity=".06"/>
+<text x="8" y="95" class="ph">1 · View renders</text>
+<text x="8" y="401" class="ph">2 · Middleware injects</text>
+
+<!-- lifelines -->
+<g class="life">
+<line x1="80" y1="62" x2="80" y2="890"/><line x1="240" y1="62" x2="240" y2="890"/><line x1="410" y1="62" x2="410" y2="890"/>
+<line x1="580" y1="62" x2="580" y2="890"/><line x1="750" y1="62" x2="750" y2="890"/><line x1="910" y1="62" x2="910" y2="890"/>
+</g>
+
+<!-- participants -->
+<g class="box">
+<rect x="8" y="12" width="144" height="48" rx="8"/><rect x="168" y="12" width="144" height="48" rx="8"/><rect x="338" y="12" width="144" height="48" rx="8"/>
+<rect x="490" y="12" width="180" height="48" rx="8"/><rect x="678" y="12" width="144" height="48" rx="8"/><rect x="838" y="12" width="144" height="48" rx="8"/>
+</g>
+<g text-anchor="middle">
+<text x="80" y="33" class="h">InjectAssets</text><text x="80" y="51" class="s">global middleware</text>
+<text x="240" y="33" class="h">Blade view</text><text x="240" y="51" class="s">layout + components</text>
+<text x="410" y="33" class="h">Manifest</text><text x="410" y="51" class="s">singleton registry</text>
+<text x="580" y="33" class="h">AssetRequirements</text><text x="580" y="51" class="s">scoped, per request</text>
+<text x="750" y="33" class="h">Injector</text><text x="750" y="51" class="s">fills + injects</text>
+<text x="910" y="33" class="h">TagRenderer</text><text x="910" y="51" class="s">→ Laravel Vite</text>
+</g>
+
+<!-- messages -->
+<g class="msg">
+<line x1="80" y1="118" x2="238" y2="118" marker-end="url(#a)"/>
+<line class="acc" x1="240" y1="166" x2="408" y2="166" marker-end="url(#ao)"/>
+<line class="acc ret" x1="410" y1="196" x2="242" y2="196" marker-end="url(#ao)"/>
+<line x1="240" y1="244" x2="408" y2="244" marker-end="url(#a)"/>
+<path d="M410 270h38v22h-36" marker-end="url(#a)"/>
+<line x1="410" y1="346" x2="578" y2="346" marker-end="url(#a)"/>
+<line class="ret" x1="240" y1="364" x2="82" y2="364" marker-end="url(#a)"/>
+<path d="M80 418h38v22h-36" marker-end="url(#a)"/>
+<line x1="80" y1="478" x2="748" y2="478" marker-end="url(#a)"/>
+<line x1="750" y1="516" x2="582" y2="516" marker-end="url(#a)"/>
+<line x1="750" y1="552" x2="412" y2="552" marker-end="url(#a)"/>
+<path class="acc" d="M750 586h38v22h-36" marker-end="url(#ao)"/>
+<line x1="750" y1="644" x2="582" y2="644" marker-end="url(#a)"/>
+<line x1="750" y1="684" x2="908" y2="684" marker-end="url(#a)"/>
+<path d="M910 712h38v22h-36" marker-end="url(#a)"/>
+<line class="ret" x1="910" y1="770" x2="752" y2="770" marker-end="url(#a)"/>
+<path d="M750 796h38v22h-36" marker-end="url(#a)"/>
+<line class="ret" x1="750" y1="848" x2="82" y2="848" marker-end="url(#a)"/>
+<line x1="80" y1="878" x2="578" y2="878" marker-end="url(#a)"/>
+</g>
+
+<!-- phase 1 labels -->
+<text x="160" y="110" text-anchor="middle" class="m">$next($request)</text>
+<text x="325" y="158" text-anchor="middle" class="o">@manifestStyles in &lt;head&gt;</text>
+<text x="325" y="213" text-anchor="middle" class="m o">&lt;!--[manifest:styles:*]--&gt;</text>
+<text x="325" y="236" text-anchor="middle">&lt;x-filter-bar&gt; · requireFor()</text>
+<text x="325" y="261" text-anchor="middle" class="s">reads #[RequiresAssets]</text>
+<text x="456" y="286">resolve(): dependencies first, cycles throw</text>
+<text x="495" y="320" text-anchor="middle" class="m">add(filters::filters)</text>
+<text x="495" y="338" text-anchor="middle" class="m">add(filters::filter-bar)</text>
+<text x="160" y="356" text-anchor="middle">HTML response</text>
+
+<!-- phase 2 labels -->
+<text x="126" y="434">shouldInject(): HTML, not Inertia, has work?</text>
+<text x="415" y="470" text-anchor="middle" class="m">inject($html, auto: config('manifest.inject'))</text>
+<text x="665" y="508" text-anchor="middle" class="m">ids()</text>
+<text x="495" y="544" text-anchor="middle">resolve(ids) → ordered list</text>
+<text x="742" y="602" text-anchor="end" class="o">fill placeholders: scoped first, then *</text>
+<text x="665" y="636" text-anchor="middle" class="m">markPrinted(id)</text>
+<text x="665" y="661" text-anchor="middle" class="s">each asset once</text>
+<text x="830" y="676" text-anchor="middle" class="m">render(assets)</text>
+<text x="902" y="728" text-anchor="end">source(): app Vite or package dist</text>
+<text x="830" y="762" text-anchor="middle">&lt;link&gt; / &lt;script&gt; tags</text>
+<text x="742" y="812" text-anchor="end">leftovers → before &lt;/head&gt;, &lt;/body&gt;</text>
+<text x="415" y="840" text-anchor="middle">HTML, original view kept, Content-Length removed</text>
+<text x="330" y="870" text-anchor="middle" class="m">flush() <tspan class="s">in finally</tspan></text>
+
+<!-- key -->
+<g class="msg">
+<line x1="20" y1="922" x2="52" y2="922"/>
+<line class="ret" x1="120" y1="922" x2="152" y2="922"/>
+<line class="acc" x1="236" y1="922" x2="268" y2="922"/>
+</g>
+<text x="60" y="927" class="s">call</text>
+<text x="160" y="927" class="s">return</text>
+<text x="276" y="927" class="s">placeholder: printed while rendering, filled afterwards</text>
+</svg>
