@@ -5,6 +5,7 @@ namespace Javaabu\Manifest\Facades;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\HtmlString;
 use Javaabu\Manifest\Asset;
+use Javaabu\Manifest\Enums\Frontends;
 use Javaabu\Manifest\Manifest as ManifestRegistry;
 use Javaabu\Manifest\Package;
 use Javaabu\Manifest\Testing\ManifestFake;
@@ -23,6 +24,8 @@ use Javaabu\Manifest\Testing\ManifestFake;
  * @method static ManifestRegistry require(string|array ...$ids)
  * @method static bool isRequired(string $id)
  * @method static array<int, Asset> required()
+ * @method static ?Frontends frontend()
+ * @method static array<int, Frontends> frontends()
  * @method static array<string, string> pages()
  * @method static HtmlString renderStyles(array $scope = [])
  * @method static HtmlString renderScripts(array $scope = [])

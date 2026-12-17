@@ -7,4 +7,7 @@ declare module "virtual:javaabu-manifest/pages" {
   }
 
   export const packages: Record<string, PackagePages>
+
+  /** Why a package's pages can't be used, by package. */
+  export const unavailable: Record<string, string>
 }

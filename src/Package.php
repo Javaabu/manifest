@@ -2,7 +2,9 @@
 
 namespace Javaabu\Manifest;
 
+use Closure;
 use Javaabu\Manifest\Enums\AssetTypes;
+use Javaabu\Manifest\Enums\Frontends;
 use Javaabu\Manifest\Enums\NpmScopes;
 use Javaabu\Manifest\Exceptions\InvalidAssetException;
 
@@ -15,22 +17,27 @@ class Package
 
     protected ?string $alias = null;
 
-    protected ?string $pages_path = null;
+    /** @var string|array<string, string>|null a folder, or frontend => folder */
+    protected string|array|null $pages_path = null;
 
     protected ?string $dist_path = null;
 
     /** @var array<int, array{module: string, options: array<string, mixed>}> */
     protected array $vite_plugins = [];
 
-    /** @var array<string, array<string, string>> scope => name => constraint */
+    /** @var array<string, array<string, string>> scope, or frontend => name => constraint */
     protected array $npm_dependencies = [];
 
-    /** @var array<string, array<string, string>> scope => name => constraint */
+    /** @var array<string, array<string, string>> scope, or frontend => name => constraint */
     protected array $npm_peer_dependencies = [];
 
+    /**
+     * @param  (Closure(): ?Frontends)|null  $frontend  finds the app's frontend, when it's needed
+     */
     public function __construct(
         protected string $name,
         protected string $path,
+        protected ?Closure $frontend = null,
     ) {
         if (! preg_match('/^[a-z0-9][a-z0-9-]*$/', $name)) {
             throw InvalidAssetException::invalidPackageName($name);
@@ -173,10 +180,25 @@ class Package
 
     /**
      * The folder with the package's Inertia pages, rendered as {name}::Page.
+     * A package with pages for several frontends gives a folder for each
+     * (['react' => 'js/Pages/React', 'vue' => 'js/Pages/Vue']), and the one for
+     * the app's frontend is used.
+     *
+     * @param  string|array<string, string>  $path
      */
-    public function pages(string $path = 'js/Pages'): static
+    public function pages(string|array $path = 'js/Pages'): static
     {
-        $this->pages_path = trim($path, '/');
+        if (is_string($path)) {
+            $this->pages_path = trim($path, '/');
+
+            return $this;
+        }
+
+        $this->pages_path = [];
+
+        foreach ($path as $frontend => $folder) {
+            $this->pages_path[Frontends::fromValue((string) $frontend)->value] = trim($folder, '/');
+        }
 
         return $this;
     }
@@ -225,14 +247,24 @@ class Package
     /**
      * npm packages the app must install to build this package's assets, or
      * (`for: 'pages'`) its Inertia pages and the JS apps import through its
-     * alias. `@inertiajs/*` packages always count as pages.
+     * alias. `@inertiajs/*` packages always count as pages. With a frontend,
+     * they're what its pages need, and only apps that use it must install them.
      *
      * @param  array<string, string>  $dependencies  name => version constraint
      * @param  array<string, string>  $peer_dependencies  kept out of prebuilt bundles
      */
-    public function npm(array $dependencies = [], array $peer_dependencies = [], NpmScopes|string $for = NpmScopes::ASSETS): static
+    public function npm(array $dependencies = [], array $peer_dependencies = [], NpmScopes|string $for = NpmScopes::ASSETS, Frontends|string|null $frontend = null): static
     {
         $scope = NpmScopes::fromValue($for);
+
+        if ($frontend) {
+            $key = Frontends::fromValue($frontend)->value;
+
+            $this->npm_dependencies[$key] = [...($this->npm_dependencies[$key] ?? []), ...$dependencies];
+            $this->npm_peer_dependencies[$key] = [...($this->npm_peer_dependencies[$key] ?? []), ...$peer_dependencies];
+
+            return $this;
+        }
 
         foreach ($dependencies as $name => $constraint) {
             $this->npm_dependencies[NpmScopes::forDependency($name, $scope)->value][$name] = $constraint;
@@ -270,9 +302,30 @@ class Package
         return $this->alias ?? "@javaabu/{$this->name}";
     }
 
+    /**
+     * The folder with the Inertia pages the app uses. Null when there are none,
+     * or none for the app's frontend.
+     */
     public function pagesPath(): ?string
     {
-        return $this->pages_path;
+        if (! is_array($this->pages_path)) {
+            return $this->pages_path;
+        }
+
+        $frontend = $this->appFrontend();
+
+        return $frontend ? $this->pages_path[$frontend->value] ?? null : null;
+    }
+
+    /**
+     * The frontends the package has separate pages for. Empty when pages()
+     * was given one folder, whatever the app uses.
+     *
+     * @return array<int, string>
+     */
+    public function pageFrontends(): array
+    {
+        return is_array($this->pages_path) ? array_keys($this->pages_path) : [];
     }
 
     public function distPath(): ?string
@@ -296,7 +349,7 @@ class Package
     {
         $paths = array_map(fn (Asset $asset) => $asset->entry, $this->assets);
 
-        foreach ([$this->js_path, $this->pages_path] as $path) {
+        foreach ([$this->js_path, ...array_values((array) $this->pages_path)] as $path) {
             if ($path) {
                 $paths[] = "{$path}/";
             }
@@ -316,7 +369,8 @@ class Package
     }
 
     /**
-     * Every scope's, or one scope's, npm dependencies.
+     * Every scope's, or one scope's, npm dependencies. Pages' include the
+     * ones for the app's frontend, and no other frontend's.
      *
      * @return array<string, string>
      */
@@ -341,17 +395,24 @@ class Package
      */
     protected function scopedNpm(array $dependencies, ?NpmScopes $scope): array
     {
-        if ($scope) {
-            return $dependencies[$scope->value] ?? [];
+        $keys = $scope ? [$scope->value] : NpmScopes::values();
+
+        if ($scope !== NpmScopes::ASSETS && array_intersect_key($dependencies, array_flip(Frontends::values()))) {
+            $keys[] = $this->appFrontend()?->value;
         }
 
-        $all = [];
+        $found = [];
 
-        foreach (NpmScopes::cases() as $case) {
-            $all = [...$all, ...($dependencies[$case->value] ?? [])];
+        foreach (array_filter($keys) as $key) {
+            $found = [...$found, ...($dependencies[$key] ?? [])];
         }
 
-        return $all;
+        return $found;
+    }
+
+    protected function appFrontend(): ?Frontends
+    {
+        return $this->frontend ? ($this->frontend)() : null;
     }
 
     /**

@@ -14,6 +14,7 @@ vi.mock("virtual:javaabu-manifest/pages", () => ({
       },
     },
   },
+  unavailable: { widgets: "The widgets package has Inertia pages for react, but the app uses vue." },
 }))
 
 const { isPackagePage, packagePage, packagePageNames, parsePageName, resolvePage } = await import("./inertia.js")
@@ -57,6 +58,12 @@ describe("resolvePage", () => {
     await expect(resolvePage("Settings", resolver)).resolves.toEqual({ default: "Settings" })
     await expect(resolvePage("filters::Index", resolver)).resolves.toEqual({ default: "package Index" })
     expect(resolver).toHaveBeenCalledTimes(1)
+  })
+
+  it("says why a package's pages aren't available", async () => {
+    await expect(resolvePage("widgets::Board")).rejects.toThrow(
+      "Page not found: widgets::Board. The widgets package has Inertia pages for react, but the app uses vue.",
+    )
   })
 
   it("throws for missing pages and packages", async () => {

@@ -41,6 +41,11 @@ class InvalidAssetException extends InvalidArgumentException
         return new self("Invalid npm scope [{$scope}]. Use assets or pages.");
     }
 
+    public static function invalidFrontend(string $frontend): self
+    {
+        return new self("Invalid frontend [{$frontend}]. Use react, vue or svelte.");
+    }
+
     public static function invalidVitePlugin(string $package, string $module): self
     {
         return new self("Invalid Vite plugin [{$module}] for package [{$package}]. Register built JavaScript (.js or .mjs) whose default export is a plugin factory.");

@@ -51,6 +51,27 @@ export default function Show({ report }: { report: { id: number; title: string }
 
 Import the package's own code relatively, or through its alias (`@javaabu/filters/...`). Bare imports (`react`, `@inertiajs/react`, `@javaabu/forms`) resolve from the app's `node_modules`, so declare them with `->npm()`.
 
+## Pages for React and Vue apps
+
+To support apps on different frontends, write the pages once for each, in separate folders, and register both:
+
+```php
+$package
+    ->pages(['react' => 'js/Pages/React', 'vue' => 'js/Pages/Vue'])
+    ->npm(['recharts' => '^3.0'], ['@inertiajs/react' => '^2.0 || ^3.0'], frontend: 'react')
+    ->npm(peer_dependencies: ['@inertiajs/vue3' => '^2.0 || ^3.0'], frontend: 'vue');
+```
+
+`Inertia::render('filters::Index')` is then `js/Pages/React/Index.tsx` in a React app and `js/Pages/Vue/Index.vue` in a Vue app. The app only builds its own frontend's folder, and `manifest:check` only asks for that frontend's npm packages.
+
+- The frontends are `react`, `vue` and `svelte`.
+- Don't put one frontend's folder inside another's (`js/Pages` and `js/Pages/Vue`): the outer one would include both.
+- Use the same page names and props in each folder, since controllers don't know which is rendered.
+- Keep shared logic in plain `.ts` files. Don't export both frontends' components from one `index.ts`, or importing your alias pulls in both.
+- If you only support one frontend, `->pages(['react' => 'js/Pages'])` gives Vue apps a clear message instead of a build error.
+
+See [Choosing the frontend](#choosing-the-frontend) for how the app's is found.
+
 # In the app
 
 ## React
@@ -90,6 +111,22 @@ createInertiaApp({
 ## Server rendering
 
 Use the same `resolve` in `resources/js/ssr.tsx`. The plugin leaves SSR builds' inputs alone, and resolves `@javaabu/manifest/inertia` there too.
+
+# Choosing the frontend
+
+For packages with [pages for several frontends](#pages-for-react-and-vue-apps), manifest uses the one whose Inertia adapter is in the app's `package.json`: `@inertiajs/react`, `@inertiajs/vue3` or `@inertiajs/svelte`. Having `react` or `vue` installed doesn't count, so a React app can use Vue for a widget.
+
+Set it in `config/manifest.php` when that can't work:
+
+```php
+'frontend' => 'vue',
+```
+
+- `package.json` has several adapters,
+- it isn't in the Laravel app's root,
+- or production doesn't have it, and you use inertia-laravel's `inertia.pages.ensure_pages_exist`, which looks for pages during requests. Otherwise the frontend only matters when building.
+
+When a package has no pages for the app's frontend, or manifest can't tell which it is, the rest of the package still works. Vite and `manifest:check` warn about it, and rendering one of its pages throws `Page not found: …` with the reason. Restart `npm run dev` after changing the adapter or the setting.
 
 # How names resolve
 

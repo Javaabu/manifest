@@ -86,6 +86,42 @@ describe("vite build", () => {
   })
 })
 
+describe("package pages for the app's frontend", () => {
+  const packageJson = path.join(app, "package.json")
+  const pages = {
+    react: "vendor/acme/widgets/resources/js/Pages/React/Board.tsx",
+    vue: "vendor/acme/widgets/resources/js/Pages/Vue/Board.vue",
+  }
+
+  afterAll(() => {
+    fs.rmSync(packageJson, { force: true })
+
+    for (const frontend of Object.keys(pages)) {
+      fs.rmSync(path.join(app, "public", `e2e-build-${frontend}`), { recursive: true, force: true })
+    }
+  })
+
+  it.each([
+    ["react", "@inertiajs/react", pages.react, pages.vue],
+    ["vue", "@inertiajs/vue3", pages.vue, pages.react],
+  ])("only builds the %s pages", async (frontend, adapter, used, unused) => {
+    const dir = `e2e-build-${frontend}`
+
+    fs.writeFileSync(packageJson, JSON.stringify({ type: "module", dependencies: { [adapter]: "^3.0" } }))
+
+    await build(fixtureConfig({ build: { outDir: path.join(app, "public", dir) } }))
+
+    const manifest = readManifest(dir)
+    const code = readBuilt(dir, manifest)
+
+    expect(manifest[used]?.isDynamicEntry).toBe(true)
+    expect(manifest[unused]).toBeUndefined()
+    expect(code).toContain(`${frontend}-board`)
+    // One pages folder: built whatever the app uses.
+    expect(manifest["vendor/acme/filters/resources/js/Pages/Index.tsx"]?.isDynamicEntry).toBe(true)
+  })
+})
+
 describe("package Vite plugins", () => {
   const registered = { label: "ވިޖެޓު", theme: "light" }
 

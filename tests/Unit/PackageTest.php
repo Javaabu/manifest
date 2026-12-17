@@ -4,6 +4,7 @@ namespace Javaabu\Manifest\Tests\Unit;
 
 use Javaabu\Manifest\Asset;
 use Javaabu\Manifest\Enums\AssetTypes;
+use Javaabu\Manifest\Enums\Frontends;
 use Javaabu\Manifest\Enums\NpmScopes;
 use Javaabu\Manifest\Exceptions\InvalidAssetException;
 use Javaabu\Manifest\Package;
@@ -173,6 +174,42 @@ class PackageTest extends TestCase
         $this->assertEquals(['recharts' => '^3.0', 'uqr' => '^0.1'], $package->npmDependencies(NpmScopes::PAGES));
         $this->assertEquals(['@inertiajs/react' => '^3.0'], $package->npmPeerDependencies(NpmScopes::PAGES));
         $this->assertEquals(['@javaabu/onu' => '^1.0', 'recharts' => '^3.0', 'uqr' => '^0.1'], $package->npmDependencies());
+    }
+
+    #[Test]
+    public function it_picks_the_pages_folder_and_npm_packages_for_the_frontend(): void
+    {
+        $frontend = null;
+
+        $package = (new Package('filters', '/filters', function () use (&$frontend) {
+            return $frontend;
+        }))
+            ->pages(['react' => 'js/Pages/React/', 'vue' => 'ts/Pages/Vue'])
+            ->npm(['recharts' => '^3.0'], frontend: Frontends::REACT)
+            ->npm(['dayjs' => '^1.11'], for: 'pages');
+
+        $this->assertEquals(['react', 'vue'], $package->pageFrontends());
+        $this->assertEquals(['js', 'ts'], $package->assetFolders());
+        $this->assertNull($package->pagesPath());
+        $this->assertEquals(['dayjs' => '^1.11'], $package->npmDependencies());
+
+        $frontend = Frontends::REACT;
+
+        $this->assertEquals('js/Pages/React', $package->pagesPath());
+        $this->assertEquals(['dayjs' => '^1.11', 'recharts' => '^3.0'], $package->npmDependencies());
+
+        $frontend = Frontends::SVELTE;
+
+        $this->assertNull($package->pagesPath());
+    }
+
+    #[Test]
+    public function it_rejects_unknown_frontends(): void
+    {
+        $this->expectException(InvalidAssetException::class);
+        $this->expectExceptionMessage('Invalid frontend [angular]. Use react, vue or svelte.');
+
+        (new Package('filters', '/filters'))->pages(['angular' => 'js/Pages']);
     }
 
     #[Test]

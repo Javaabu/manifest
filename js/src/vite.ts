@@ -12,7 +12,7 @@ import {
   type Discovery,
   type ResolvedPackage,
 } from "./discovery.js"
-import { PAGES_MODULE_ID, RESOLVED_PAGES_MODULE_ID, pagesModule } from "./pages.js"
+import { PAGES_MODULE_ID, RESOLVED_PAGES_MODULE_ID, pagesModule, unavailablePages } from "./pages.js"
 import {
   lazy,
   loadPackagePlugin,
@@ -330,6 +330,13 @@ function manifestPlugin(options: ManifestPluginOptions): ManifestPlugin {
         }
       }
 
+      // Without an Inertia adapter the app has no use for pages, so nothing's wrong.
+      if (discovery.frontends?.length) {
+        for (const reason of Object.values(unavailablePages(packages, discovery.frontends))) {
+          resolved.logger.warn(`[javaabu/manifest] ${reason} Its pages aren't available.`)
+        }
+      }
+
       for (const pkg of packages) {
         if (pkg.alias && fs.existsSync(path.join(root, "node_modules", pkg.alias, "package.json"))) {
           resolved.logger.warn(
@@ -413,7 +420,7 @@ function manifestPlugin(options: ManifestPluginOptions): ManifestPlugin {
 
     load(id) {
       if (id === RESOLVED_PAGES_MODULE_ID) {
-        return pagesModule(root, packages)
+        return pagesModule(root, packages, discovery.frontends)
       }
 
       return null

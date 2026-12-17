@@ -35,6 +35,9 @@ return [
         'ok' => 'ޕެކޭޖުތަކަށް ބޭނުންވާ ހުރިހާ އެއްޗެއް އިންސްޓޯލްކުރެވިފައި އެބަހުރި.',
         'problems' => '{1} :count npm ޕެކޭޖެއް ނެތް ނުވަތަ ވާޝަން ރަނގަޅެއް ނޫން. އިންސްޓޯލްކުރަން:|[2,*] :count npm ޕެކޭޖު ނެތް ނުވަތަ ވާޝަން ރަނގަޅެއް ނޫން. އިންސްޓޯލްކުރަން:',
         'pages_skipped' => 'އެޕުގައި Inertia އެޑެޕްޓަރެއް އިންސްޓޯލްކޮށްފައި ނެތީމަ ޕެކޭޖުތަކުގެ ޕޭޖުތައް ޗެކެއް ނުކުރެވުނު. އެއްކޮށް ޗެކްކުރަން: --scope=assets --scope=pages',
+        'frontend_unknown' => ':package ޕެކޭޖުގައި :supported އަށް Inertia ޕޭޖުތައް ހުރި ނަމަވެސް، package.json ގައި Inertia އެޑެޕްޓަރެއް ނެތް. އެޑެޕްޓަރެއް އިންސްޓޯލްކުރޭ، ނުވަތަ config/manifest.php ގައި frontend ކަނޑައަޅާ.',
+        'frontend_unsupported' => ':package ޕެކޭޖުގައި Inertia ޕޭޖުތައް ހުރީ :supported އަށް، އެކަމަކު އެޕުގައި ބޭނުންކުރަނީ :frontends. އެ ޕެކޭޖުގެ ޕޭޖުތައް ބޭނުމެއް ނުކުރެވޭނެ.',
+        'frontend_ambiguous' => ':package ޕެކޭޖުގައި :supported އަށް Inertia ޕޭޖުތައް ހުރި، އަދި package.json ގައި އެއްވުރެ ގިނަ Inertia އެޑެޕްޓަރު އެބަހުރި (:frontends). ބޭނުންކުރާނެ އެއް ކަނޑައެޅުމަށް config/manifest.php ގައި frontend ލިޔޭ.',
         'invalid_scope' => '[:scope] އަކީ ނޭނގޭ ސްކޯޕެއް. ބޭނުންކުރާނީ: :scopes',
         'statuses' => [
             'ok' => 'ރަނގަޅު',

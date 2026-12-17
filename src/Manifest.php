@@ -8,9 +8,11 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\HtmlString;
 use Javaabu\Manifest\Attributes\RequiresAssets;
 use Javaabu\Manifest\Contracts\DeclaresAssets;
+use Javaabu\Manifest\Enums\Frontends;
 use Javaabu\Manifest\Exceptions\CircularDependencyException;
 use Javaabu\Manifest\Exceptions\UnknownAssetException;
 use Javaabu\Manifest\Rendering\Injector;
+use Javaabu\Manifest\Support\PackageJson;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionClass;
@@ -47,7 +49,7 @@ class Manifest
             throw UnknownAssetException::package($name);
         }
 
-        return $this->packages[$name] = new Package($name, $path);
+        return $this->packages[$name] = new Package($name, $path, $this->frontend(...));
     }
 
     public function hasPackage(string $name): bool
@@ -274,6 +276,35 @@ class Manifest
     }
 
     /**
+     * The framework of the app's Inertia pages: `manifest.frontend`, or the one
+     * whose Inertia adapter is in package.json. Null when there's none, or
+     * several to choose from.
+     */
+    public function frontend(): ?Frontends
+    {
+        $frontends = $this->frontends();
+
+        return count($frontends) === 1 ? $frontends[0] : null;
+    }
+
+    /**
+     * Every frontend the app could be using: `manifest.frontend` when it's set,
+     * or each one with an Inertia adapter in package.json.
+     *
+     * @return array<int, Frontends>
+     */
+    public function frontends(): array
+    {
+        $configured = config('manifest.frontend');
+
+        if ($configured) {
+            return [Frontends::fromValue($configured)];
+        }
+
+        return Frontends::fromDependencies(PackageJson::dependencies($this->app->basePath('package.json')));
+    }
+
+    /**
      * Every Inertia page packages ship, as package::Page => file, with the
      * app's overrides applied.
      *
@@ -379,6 +410,7 @@ class Manifest
                 'alias' => $package->importAlias(),
                 'js' => $package->jsPath(),
                 'pages' => $package->pagesPath(),
+                'pageFrontends' => $package->pageFrontends(),
                 'dist' => $package->distPath(),
                 'overrides' => $this->relativeToBase($this->overridePath($name)),
                 'dependencies' => (object) $package->npmDependencies(),
@@ -402,6 +434,7 @@ class Manifest
 
         return [
             'version' => 1,
+            'frontends' => array_column($this->frontends(), 'value'),
             'packages' => (object) $packages,
             'assets' => $assets,
         ];

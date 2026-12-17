@@ -1,4 +1,4 @@
-import { packages } from "virtual:javaabu-manifest/pages";
+import { packages, unavailable } from "virtual:javaabu-manifest/pages";
 const DEFAULT_EXTENSIONS = [".tsx", ".jsx", ".vue", ".ts", ".js", ".svelte"];
 export const PACKAGE_SEPARATOR = "::";
 /** Whether an Inertia page name belongs to a package (`filters::Index`). */
@@ -78,6 +78,9 @@ export function packagePage(name) {
 export async function resolvePackagePage(packageName, page, options = {}) {
     const pkg = packages[packageName];
     const extensions = options.extensions ?? DEFAULT_EXTENSIONS;
+    if (!pkg && unavailable[packageName]) {
+        throw new Error(`Page not found: ${packageName}${PACKAGE_SEPARATOR}${page}. ${unavailable[packageName]}`);
+    }
     if (!pkg) {
         throw new Error(`Page not found: ${packageName}${PACKAGE_SEPARATOR}${page}. No package named "${packageName}" registers Inertia pages with javaabu/manifest (->pages()).`);
     }

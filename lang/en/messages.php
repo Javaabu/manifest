@@ -35,6 +35,9 @@ return [
         'ok' => 'Everything the packages need is installed.',
         'problems' => '{1} :count npm package is missing or the wrong version. Install it with:|[2,*] :count npm packages are missing or the wrong version. Install them with:',
         'pages_skipped' => 'Package pages weren\'t checked, because the app doesn\'t install an Inertia adapter. Check them too with --scope=assets --scope=pages.',
+        'frontend_unknown' => 'The :package package has Inertia pages for :supported, but package.json has no Inertia adapter. Install one, or set frontend in config/manifest.php.',
+        'frontend_unsupported' => 'The :package package has Inertia pages for :supported, but the app uses :frontends. Its pages aren\'t available.',
+        'frontend_ambiguous' => 'The :package package has Inertia pages for :supported, and package.json has several Inertia adapters (:frontends). Set frontend in config/manifest.php to choose.',
         'invalid_scope' => 'Unknown scope [:scope]. Use :scopes.',
         'statuses' => [
             'ok' => 'OK',

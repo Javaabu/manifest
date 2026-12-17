@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { searchForWorkspaceRoot } from "vite";
 import { DEFAULT_DISCOVER_COMMAND, DEFAULT_DISCOVERY_PATH, readDiscovery, resolvePackages, runDiscovery, toPosix, } from "./discovery.js";
-import { PAGES_MODULE_ID, RESOLVED_PAGES_MODULE_ID, pagesModule } from "./pages.js";
+import { PAGES_MODULE_ID, RESOLVED_PAGES_MODULE_ID, pagesModule, unavailablePages } from "./pages.js";
 import { lazy, loadPackagePlugin, selectPackagePlugins, unknownPluginSettings, } from "./plugins.js";
 import { applyOverride, isBareImport, isRelativeImport, matchAlias, ownerOf } from "./resolution.js";
 export const INERTIA_MODULE_ID = "@javaabu/manifest/inertia";
@@ -185,6 +185,12 @@ function manifestPlugin(options) {
                     }
                 }
             }
+            // Without an Inertia adapter the app has no use for pages, so nothing's wrong.
+            if (discovery.frontends?.length) {
+                for (const reason of Object.values(unavailablePages(packages, discovery.frontends))) {
+                    resolved.logger.warn(`[javaabu/manifest] ${reason} Its pages aren't available.`);
+                }
+            }
             for (const pkg of packages) {
                 if (pkg.alias && fs.existsSync(path.join(root, "node_modules", pkg.alias, "package.json"))) {
                     resolved.logger.warn(`[javaabu/manifest] "${pkg.alias}" is the import alias of the ${pkg.name} package and also an installed npm package. Imports of "${pkg.alias}" resolve to the Laravel package.`);
@@ -248,7 +254,7 @@ function manifestPlugin(options) {
         },
         load(id) {
             if (id === RESOLVED_PAGES_MODULE_ID) {
-                return pagesModule(root, packages);
+                return pagesModule(root, packages, discovery.frontends);
             }
             return null;
         },

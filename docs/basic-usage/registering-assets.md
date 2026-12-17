@@ -142,6 +142,7 @@ Pick another alias when `@javaabu/{name}` is also an npm package the app might i
 ```php
 $package->pages();
 $package->pages('js/Inertia/Pages');
+$package->pages(['react' => 'js/Pages/React', 'vue' => 'js/Pages/Vue']); // the app's frontend decides
 ```
 
 See [Inertia pages](./inertia-pages).
@@ -159,7 +160,7 @@ $package->npm(
 
 Both kinds must be installed by the app. Peer dependencies are the ones that must have a single copy shared with the app (React, Vue). `php artisan manifest:check` tells the app developer what's missing. See [Building a package](../advanced-usage/building-a-package).
 
-Declare what only your Inertia pages (and code apps import through your alias) need with `for: 'pages'`, so Blade apps aren't asked for it. See [Pages-only dependencies](../advanced-usage/building-a-package#pages-only-dependencies).
+Declare what only your Inertia pages (and code apps import through your alias) need with `for: 'pages'`, so Blade apps aren't asked for it. See [Pages-only dependencies](../advanced-usage/building-a-package#pages-only-dependencies). With `frontend: 'react'` (or `'vue'`, `'svelte'`), only apps on that frontend are asked for them.
 
 # Prebuilt assets
 

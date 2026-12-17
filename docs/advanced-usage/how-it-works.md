@@ -36,12 +36,14 @@ Each batch of tags is printed by a clone of the app's `Illuminate\Foundation\Vit
 ```json
 {
   "version": 1,
+  "frontends": ["react"],
   "packages": {
     "filters": {
       "path": "vendor/javaabu/filters/resources",
       "alias": "@javaabu/filters",
       "js": "js",
       "pages": "js/Pages",
+      "pageFrontends": [],
       "dist": "../dist",
       "overrides": "resources/vendor/filters",
       "dependencies": { "@javaabu/onu": "^1.0" },
@@ -63,19 +65,21 @@ Each batch of tags is printed by a clone of the app's `Illuminate\Foundation\Vit
 }
 ```
 
+`frontends` is `manifest.frontend`, or every frontend with an Inertia adapter in `package.json`. For a package with a pages folder per frontend, `pageFrontends` lists them, and `pages` is the folder for the app's, or `null` when there isn't one or `frontends` has several. PHP makes the choice, so the plugin, the generated types and Inertia's page checks agree.
+
 `manifest()` returns its plugin and a promise-like of the packages' plugins. Vite awaits it while it flattens the config's plugins, which runs discovery (from the current directory), imports each package's `vitePlugins` module and calls its default export with the options, the app's `plugins` settings merged in.
 
 The plugin (`enforce: "pre"`):
 
 - `config`: runs discovery (unless the package plugins already have, from the same root), and adds package and override folders to `server.fs.allow`.
-- `configResolved`: warns about failed discovery, aliases that shadow npm packages, `plugins` settings for unknown packages, and package plugins also added in `vite.config.js`.
+- `configResolved`: warns about failed discovery, aliases that shadow npm packages, `plugins` settings for unknown packages, package plugins also added in `vite.config.js`, and packages without pages for the app's frontend.
 - `options`: in a client build, adds every asset's entry to Rollup's `input`, with overrides checked at build time (the same rule PHP applies at request time).
 - `resolveId`:
   - `@javaabu/{pkg}[/path]` maps to the package's JS folder, then overrides apply.
   - Relative imports from package files are overridden.
   - Relative imports from override files resolve as if from the package's copy.
   - Bare imports from package files resolve from the app root.
-- `load`: the `virtual:javaabu-manifest/pages` module, with lazy `import.meta.glob()`s over each package's pages folder and its overrides.
+- `load`: the `virtual:javaabu-manifest/pages` module, with lazy `import.meta.glob()`s over each package's pages folder and its overrides, and why other packages' pages aren't available.
 - `writeBundle`: rewrites manifest keys of symlinked packages (`../filters/resources/...`) to `vendor/...`.
 
 # Paths

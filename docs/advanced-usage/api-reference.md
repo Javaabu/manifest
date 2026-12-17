@@ -25,13 +25,13 @@ Returned by `Manifest::package()` and passed to `registerAssets()`. Every setter
 | `styles(array $styles)`, `scripts(array $scripts)` | `name => entry` or `name => [entry, [dependencies]]` |
 | `js(string $path = 'js', ?string $alias = null)` | The JS folder apps import as the alias |
 | `alias(string $alias)` | The import alias (default `@javaabu/{name}`) |
-| `pages(string $path = 'js/Pages')` | The Inertia pages folder |
+| `pages(string\|array $path = 'js/Pages')` | The Inertia pages folder, or one per frontend (`['react' => ..., 'vue' => ...]`) |
 | `dist(string $path = '../dist')` | The prebuilt assets folder |
 | `vitePlugin(string $module, array $options = [])` | A Vite plugin the app's `manifest()` runs: built JS relative to the resources folder, whose default export is a factory called with the (JSON-serialisable) options |
-| `npm(array $dependencies = [], array $peer_dependencies = [], NpmScopes\|string $for = 'assets')` | npm packages the app must install, `name => range`: for the registered assets, or (`'pages'`) only for Inertia pages and alias imports |
+| `npm(array $dependencies = [], array $peer_dependencies = [], NpmScopes\|string $for = 'assets', Frontends\|string\|null $frontend = null)` | npm packages the app must install, `name => range`: for the registered assets, or (`'pages'`) only for Inertia pages and alias imports. With a `$frontend`, only for that frontend's pages |
 | `name()`, `path(?string $relative = null)` | The package name, and its resources folder (or a path in it) |
 | `assets()`, `asset(string $name)` | The registered `Asset`s |
-| `jsPath()`, `importAlias()`, `pagesPath()`, `distPath()`, `vitePlugins()`, `npmDependencies()`, `npmPeerDependencies()`, `assetFolders()` | What was registered |
+| `jsPath()`, `importAlias()`, `pagesPath()`, `pageFrontends()`, `distPath()`, `vitePlugins()`, `npmDependencies()`, `npmPeerDependencies()`, `assetFolders()` | What was registered |
 
 ## `Javaabu\Manifest\Facades\Manifest`
 
@@ -47,6 +47,8 @@ The facade for `Javaabu\Manifest\Manifest`, a singleton.
 | `require(string\|array ...$ids): Manifest` | Load assets on the current page |
 | `isRequired(string $id): bool`, `required(): array` | What the current request requires |
 | `renderStyles(array $scope = []): HtmlString`, `renderScripts(array $scope = []): HtmlString` | Print required tags now, for views rendered outside a request |
+| `frontend(): ?Frontends` | The app's Inertia frontend: `manifest.frontend`, or detected from `package.json`. `null` when there's none, or several |
+| `frontends(): array` | Every frontend it could be |
 | `pages(): array` | Every package Inertia page, `package::Page => file`, overrides applied |
 | `overridePath(string $package, ?string $relative = null): string` | Where the app overrides a package's file |
 | `resolvePath(string $package, string $relative): string` | The override if it exists, otherwise the package's file |
@@ -62,6 +64,10 @@ A read-only value: `package`, `name`, `entry`, `type` (`AssetTypes`), `dependenc
 ## `Javaabu\Manifest\Enums\AssetTypes`
 
 `CSS`, `SASS`, `JS`, `TS`, `REACT`, `VUE`. Methods: `fromPath($path)`, `isStyle()`, `isScript()`, `buildRequirements()` (npm packages needed to build it).
+
+## `Javaabu\Manifest\Enums\Frontends`
+
+`REACT`, `VUE`, `SVELTE`. Methods: `fromValue($frontend)`, `fromDependencies($dependencies)`, `inertiaAdapter()` (its npm package), `values()`.
 
 ## Components
 

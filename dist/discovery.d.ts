@@ -4,6 +4,8 @@ export interface DiscoveredPackage {
     alias: string | null;
     js: string | null;
     pages: string | null;
+    /** The frontends the package has separate pages for; `pages` is the app's, or null. */
+    pageFrontends?: string[];
     dist: string | null;
     overrides: string;
     dependencies: Record<string, string>;
@@ -33,6 +35,8 @@ export interface DiscoveredAsset {
 }
 export interface Discovery {
     version: number;
+    /** The frontends the app could be using: one, unless manifest couldn't tell. */
+    frontends?: string[];
     packages: Record<string, DiscoveredPackage>;
     assets: DiscoveredAsset[];
 }

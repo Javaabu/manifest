@@ -66,6 +66,7 @@ Anonymous components: `@manifestRequire('filters::chart')` at the top of the vie
 - Import your own code relatively, other packages through their alias (`@javaabu/widgets`), npm packages by name. Every npm import must be in `->npm()`. Put what only Inertia pages or alias imports use in `->npm([...], [...], for: 'pages')`, so Blade apps' `manifest:check` doesn't ask for it.
 - A script's CSS can be imported by the script (`import './select.css'`). Register standalone CSS that must be in `<head>` as a style.
 - Inertia pages live in `resources/js/Pages/**` with a default export. `Pages/Reports/Show.tsx` is `filters::Reports/Show`.
+- To support React and Vue apps, register a folder for each, with the same page names and props: `->pages(['react' => 'js/Pages/React', 'vue' => 'js/Pages/Vue'])`. Declare each one's npm packages with `->npm([...], [...], frontend: 'vue')`. Don't nest the folders or export both frontends from one `index.ts`.
 - Use logical CSS (`margin-inline-start`, `ps-4`), never left/right, and `@javaabu/i18n` for strings.
 
 ## A Vite plugin (optional)

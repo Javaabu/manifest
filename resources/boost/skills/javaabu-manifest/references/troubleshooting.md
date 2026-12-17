@@ -12,6 +12,7 @@
 | Assets printed twice | Something prints them by hand (`@vite('vendor/...')`, a `<script>` tag). Remove it; manifest prints each asset once. |
 | An override isn't used | Wrong path (it mirrors the package's `resources/` folder: `resources/vendor/{package}/js/...`), different extension, or `npm run dev` wasn't restarted. `manifest:list` marks overridden entries. |
 | `Page not found: x::Page` | The package doesn't register `->pages()`, or the page isn't in that folder. Page names are case-sensitive paths without the extension. |
+| `The x package has Inertia pages for ..., but ...` | The package has no pages for the app's frontend, or manifest can't tell which it is. Install one Inertia adapter, or set `frontend` in `config/manifest.php`, and restart Vite. |
 | TypeScript can't find `@javaabu/x` | Run `php artisan manifest:types`. If `tsconfig.json` has comments, paste the printed paths yourself. |
 | Prebuilt files 404 in production | `manifest.dist_url` changed, or a web server rule blocks `/vendor`. Publish them: `php artisan vendor:publish --tag=manifest-dist --force`. |
 | A component's assets don't load after installing manifest | Compiled Blade views predate it. Run `php artisan view:clear`. |

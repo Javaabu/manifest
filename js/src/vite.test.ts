@@ -3,7 +3,7 @@ import os from "node:os"
 import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { readDiscovery, realpath, resolvePackages, runDiscovery, type Discovery } from "./discovery.js"
-import { pagesModule } from "./pages.js"
+import { pagesModule, unavailablePages } from "./pages.js"
 import manifest, { computeInputs, mergeInputs, rewriteManifestKeys } from "./vite.js"
 
 let root: string
@@ -125,6 +125,47 @@ describe("pagesModule", () => {
     expect(code).toContain(
       'import.meta.glob("/vendor/acme/filters/resources/js/Pages/**/*.{tsx,jsx,vue,ts,js,svelte}")',
     )
+  })
+})
+
+describe("pages for several frontends", () => {
+  const widgets = (pages: string | null) => ({
+    version: 1,
+    packages: { widgets: pkg("widgets", { pages, pageFrontends: ["react", "vue"] }) },
+    assets: [],
+  })
+
+  function warnings(frontends: string[] | undefined, pages: string | null): string[] {
+    write("custom.json", JSON.stringify({ ...widgets(pages), frontends }))
+
+    const plugin = manifest({ discover: false, discovery: "custom.json" }).plugin
+    const warn = vi.fn()
+
+    ;(plugin.config as (config: object) => unknown)({ root })
+    ;(plugin.configResolved as (config: object) => void)({ logger: { warn } })
+
+    return warn.mock.calls.map(([message]) => message as string)
+  }
+
+  it("explains why pages aren't available", () => {
+    const packages = resolvePackages(root, widgets(null))
+
+    expect(unavailablePages(packages, ["svelte"]).widgets).toContain("pages for react, vue, but the app uses svelte.")
+    expect(unavailablePages(packages, ["react", "vue"]).widgets).toContain("several Inertia adapters (react, vue)")
+    expect(unavailablePages(packages, []).widgets).toContain("no Inertia adapter")
+    expect(pagesModule(root, packages, ["svelte"])).toContain('export const unavailable = {"widgets":"The widgets')
+  })
+
+  it("has nothing to explain when the app's frontend has pages", () => {
+    expect(unavailablePages(resolvePackages(root, widgets("js/Pages/Vue")), ["vue"])).toEqual({})
+    expect(unavailablePages(resolvePackages(root, discovery), [])).toEqual({})
+  })
+
+  it("warns when Vite starts, but not in apps without Inertia", () => {
+    expect(warnings(["svelte"], null)).toEqual([expect.stringContaining("but the app uses svelte")])
+    expect(warnings(["vue"], "js/Pages/Vue")).toEqual([])
+    expect(warnings([], null)).toEqual([])
+    expect(warnings(undefined, null)).toEqual([])
   })
 })
 

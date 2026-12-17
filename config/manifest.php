@@ -45,6 +45,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Frontend
+    |--------------------------------------------------------------------------
+    |
+    | Packages can ship Inertia pages for several frontends. null uses the one
+    | whose Inertia adapter (@inertiajs/react, @inertiajs/vue3 or
+    | @inertiajs/svelte) is in package.json. Set "react", "vue" or "svelte"
+    | when there are several, or package.json isn't in the app's root.
+    |
+    */
+
+    'frontend' => null,
+
+    /*
+    |--------------------------------------------------------------------------
     | Prebuilt assets
     |--------------------------------------------------------------------------
     |

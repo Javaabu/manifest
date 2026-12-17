@@ -56,6 +56,8 @@ createInertiaApp({
 })
 ```
 
+Some packages ship pages for React and Vue under the same names. Manifest picks by the Inertia adapter in `package.json`; set `'frontend' => 'react'` (or `'vue'`, `'svelte'`) in `config/manifest.php` if there are several.
+
 ## Overriding a package file
 
 ```bash

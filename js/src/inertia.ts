@@ -1,4 +1,4 @@
-import { packages } from "virtual:javaabu-manifest/pages"
+import { packages, unavailable } from "virtual:javaabu-manifest/pages"
 
 /**
  * Every package page, by name. `php artisan manifest:types` fills it in for
@@ -145,6 +145,10 @@ export async function resolvePackagePage<T = unknown>(
 ): Promise<T> {
   const pkg = packages[packageName]
   const extensions = options.extensions ?? DEFAULT_EXTENSIONS
+
+  if (!pkg && unavailable[packageName]) {
+    throw new Error(`Page not found: ${packageName}${PACKAGE_SEPARATOR}${page}. ${unavailable[packageName]}`)
+  }
 
   if (!pkg) {
     throw new Error(

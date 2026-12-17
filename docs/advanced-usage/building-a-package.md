@@ -101,6 +101,14 @@ $package
 
 `for` takes `'assets'` (the default) or `'pages'`, or the `NpmScopes` enum. `@inertiajs/*` packages always count as pages, wherever they're declared. If a registered asset imports something (a Blade island that renders React, say), it belongs in the assets.
 
+When you ship [pages for several frontends](../basic-usage/inertia-pages#pages-for-react-and-vue-apps), declare what each one's pages need with `frontend`. These always count as pages' dependencies, whatever `for` says:
+
+```php
+$package
+    ->npm(peer_dependencies: ['@inertiajs/react' => '^2.0 || ^3.0'], frontend: 'react')
+    ->npm(peer_dependencies: ['@inertiajs/vue3' => '^2.0 || ^3.0'], frontend: 'vue');
+```
+
 The app developer runs:
 
 ```bash

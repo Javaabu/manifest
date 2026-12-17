@@ -46,6 +46,7 @@ class DiscoverCommandTest extends TestCase
             'alias' => '@javaabu/filters',
             'js' => 'js',
             'pages' => 'js/Pages',
+            'pageFrontends' => [],
             'dist' => null,
             'overrides' => 'resources/vendor/filters',
             'dependencies' => ['@javaabu/onu' => '^1.0', 'recharts' => '^3.0'],

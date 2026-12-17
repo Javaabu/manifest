@@ -6,6 +6,7 @@ use Illuminate\Console\Command;
 use Javaabu\Manifest\Enums\NpmScopes;
 use Javaabu\Manifest\Manifest;
 use Javaabu\Manifest\Support\NpmVersion;
+use Javaabu\Manifest\Support\PackageJson;
 
 class CheckCommand extends Command
 {
@@ -17,7 +18,7 @@ class CheckCommand extends Command
 
     public function handle(Manifest $manifest): int
     {
-        $declared = $this->declaredDependencies();
+        $declared = PackageJson::dependencies(base_path('package.json'));
         $scopes = $this->scopes($declared);
 
         if ($scopes === null) {
@@ -57,6 +58,8 @@ class CheckCommand extends Command
         if ($this->skipsPages($manifest, $scopes)) {
             $this->components->info(__('manifest::messages.check.pages_skipped'));
         }
+
+        $this->warnAboutUnavailablePages($manifest, $scopes);
 
         if (! $rows) {
             $this->components->info(__('manifest::messages.check.nothing'));
@@ -143,12 +146,45 @@ class CheckCommand extends Command
         }
 
         foreach ($manifest->packages() as $package) {
-            if ($package->npmDependencies(NpmScopes::PAGES) || $package->npmPeerDependencies(NpmScopes::PAGES)) {
+            if ($package->pageFrontends() || $package->npmDependencies(NpmScopes::PAGES) || $package->npmPeerDependencies(NpmScopes::PAGES)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Packages with pages for some frontends, but not (as far as manifest can
+     * tell) the app's. Not an error: the app may not use their pages.
+     *
+     * @param  array<int, NpmScopes>  $scopes
+     */
+    protected function warnAboutUnavailablePages(Manifest $manifest, array $scopes): void
+    {
+        if (! in_array(NpmScopes::PAGES, $scopes, true)) {
+            return;
+        }
+
+        $frontends = array_column($manifest->frontends(), 'value');
+
+        $message = match (count($frontends)) {
+            0 => 'frontend_unknown',
+            1 => 'frontend_unsupported',
+            default => 'frontend_ambiguous',
+        };
+
+        foreach ($manifest->packages() as $name => $package) {
+            if (! $package->pageFrontends() || $package->pagesPath()) {
+                continue;
+            }
+
+            $this->components->warn(__("manifest::messages.check.{$message}", [
+                'package' => $name,
+                'supported' => implode(', ', $package->pageFrontends()),
+                'frontends' => implode(', ', $frontends),
+            ]));
+        }
     }
 
     /**
@@ -225,23 +261,9 @@ class CheckCommand extends Command
         return $status;
     }
 
-    /**
-     * @return array<string, string>
-     */
-    protected function declaredDependencies(): array
-    {
-        $package_json = $this->readJson(base_path('package.json'));
-
-        return [
-            ...($package_json['dependencies'] ?? []),
-            ...($package_json['devDependencies'] ?? []),
-            ...($package_json['optionalDependencies'] ?? []),
-        ];
-    }
-
     protected function installedVersion(string $name): ?string
     {
-        $package_json = $this->readJson(base_path("node_modules/{$name}/package.json"));
+        $package_json = PackageJson::read(base_path("node_modules/{$name}/package.json"));
 
         return $package_json['version'] ?? null;
     }
@@ -273,19 +295,5 @@ class CheckCommand extends Command
             is_file(base_path('bun.lock')), is_file(base_path('bun.lockb')) => "bun add -d {$packages}",
             default => "npm install -D {$packages}",
         };
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    protected function readJson(string $path): array
-    {
-        if (! is_file($path)) {
-            return [];
-        }
-
-        $data = json_decode((string) file_get_contents($path), true);
-
-        return is_array($data) ? $data : [];
     }
 }
