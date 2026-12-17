@@ -17,6 +17,9 @@ class TagRenderer
     /** @var array<string, array<string, mixed>|null> */
     protected array $manifests = [];
 
+    /** @var array<string, bool> package => whether the app has an overrides folder for it */
+    protected array $override_folders = [];
+
     public function __construct(
         protected Manifest $manifest,
         protected Vite $vite,
@@ -56,7 +59,7 @@ class TagRenderer
      */
     public function entry(Asset $asset): string
     {
-        return $this->manifest->relativeToBase($this->manifest->entryPath($asset));
+        return $this->entryFrom($asset, $this->override($asset));
     }
 
     /**
@@ -75,10 +78,11 @@ class TagRenderer
      */
     protected function source(Asset $asset): array
     {
-        $app = ['app', $this->entry($asset)];
+        $override = $this->override($asset);
+        $app = ['app', $this->entryFrom($asset, $override)];
         $mode = config('manifest.dist', 'auto');
 
-        if ($mode === 'never' || $this->manifest->isOverridden($asset)) {
+        if ($mode === 'never' || $override !== null) {
             return $app;
         }
 
@@ -103,6 +107,29 @@ class TagRenderer
         return $app_manifest !== null && isset($app_manifest[$app[1]])
             ? $app
             : $dist;
+    }
+
+    /**
+     * The app's override of the asset's entry, if it has one. Most packages
+     * have no overrides folder, so their assets cost one check per request
+     * rather than one per asset.
+     */
+    protected function override(Asset $asset): ?string
+    {
+        $this->override_folders[$asset->package] ??= is_dir($this->manifest->overridePath($asset->package));
+
+        if (! $this->override_folders[$asset->package]) {
+            return null;
+        }
+
+        $path = $this->manifest->overridePath($asset->package, $asset->entry);
+
+        return is_file($path) ? $path : null;
+    }
+
+    protected function entryFrom(Asset $asset, ?string $override): string
+    {
+        return $this->manifest->relativeToBase($override ?? $this->manifest->packageFor($asset)->path($asset->entry));
     }
 
     /**

@@ -27,7 +27,7 @@ Blade class components are hooked in two places: a container `afterResolving` ca
 
 `@manifestStyles` and `@manifestScripts` print placeholders (`<!--[manifest:styles:*]-->`). The `InjectAssets` middleware is pushed onto the global middleware stack. After the response is built, it fills the placeholders: scoped ones first, in document order, then catch-alls. With `inject` on, it puts what's left before `</head>` and `</body>`. It keeps the response's original view, so Laravel's view assertions still work. Because it's middleware, rendering errors (an unknown asset, a missing Vite manifest) go through the exception handler like any other error.
 
-Each batch of tags is printed by a clone of the app's `Illuminate\Foundation\Vite`, with each asset's entry path relative to the app root as the entrypoint. That's what Vite's build manifest is keyed by. Prebuilt assets use `DistVite`, a subclass that reads the package's own manifest and copies the app's Vite settings.
+Each batch of tags is printed by a clone of the app's `Illuminate\Foundation\Vite`, with each asset's entry path relative to the app root as the entrypoint. That's what Vite's build manifest is keyed by. Prebuilt assets use `DistVite`, a subclass that reads the package's own manifest and copies the app's Vite settings. To find overrides, `TagRenderer` checks once per package per request whether the app has an overrides folder for it, and only checks for the asset's file when it does.
 
 # The Vite plugin
 
@@ -67,19 +67,19 @@ Each batch of tags is printed by a clone of the app's `Illuminate\Foundation\Vit
 
 `frontends` is `manifest.frontend`, or every frontend with an Inertia adapter in `package.json`. For a package with a pages folder per frontend, `pageFrontends` lists them, and `pages` is the folder for the app's, or `null` when there isn't one or `frontends` has several. PHP makes this choice once and writes it down, so the plugin, the generated types and Inertia's page checks can't disagree.
 
-`manifest()` returns its plugin and a promise-like of the packages' plugins. Vite awaits it while it flattens the config's plugins, which runs discovery (from the current directory), imports each package's `vitePlugins` module and calls its default export with the options, the app's `plugins` settings merged in.
+`manifest()` returns its plugin and a promise-like of the packages' plugins. Vite awaits it while it flattens the config's plugins, before it says what its root is, so this runs discovery from the current directory (and `configResolved` warns when that wasn't the root and packages register Vite plugins). It imports each package's `vitePlugins` module and calls its default export with the options, the app's `plugins` settings merged in.
 
 The plugin (`enforce: "pre"`):
 
 - `config`: runs discovery (unless the package plugins already have, from the same root), and adds package and override folders to `server.fs.allow`.
-- `configResolved`: warns about failed discovery, aliases that shadow npm packages, `plugins` settings for unknown packages, package plugins also added in `vite.config.js`, and packages without pages for the app's frontend. It also wraps `config.createResolver()`, which Vite uses for stylesheets' `@import`, `@use` and `@forward`, because those never reach `resolveId`. The same override rules then apply to them.
+- `configResolved`: warns about failed discovery, package plugins discovered outside the root, aliases that shadow npm packages, `plugins` settings for unknown packages, package plugins also added in `vite.config.js`, and packages without pages for the app's frontend. It also wraps `config.createResolver()`, which Vite uses for stylesheets' `@import`, `@use` and `@forward`, because those never reach `resolveId`. The same override rules then apply to them.
 - `options`: in a client build, adds every asset's entry to Rollup's `input`, with overrides checked at build time (the same rule PHP applies at request time).
-- `resolveId`:
+- `resolveId` (Vite calls it for every import in the app, so it finds a file's package by looking its folders up in a map of package and override folders, not by comparing it with every package):
   - `@javaabu/{pkg}[/path]` maps to the package's JS folder, then overrides apply.
   - Relative imports from package files are overridden.
   - Relative imports from override files resolve as if from the package's copy.
   - Bare imports from package files resolve from the app root.
-- `load`: the `virtual:javaabu-manifest/pages` module, with lazy `import.meta.glob()`s over each package's pages folder and its overrides, and why other packages' pages aren't available.
+- `load` (with a hook filter, so Vite only calls it for this module): the `virtual:javaabu-manifest/pages` module, with lazy `import.meta.glob()`s over each package's pages folder and its overrides, and why other packages' pages aren't available.
 - `writeBundle`: rewrites manifest keys of symlinked packages (`../filters/resources/...`) to `vendor/...`.
 
 # Paths

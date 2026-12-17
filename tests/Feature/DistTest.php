@@ -5,6 +5,8 @@ namespace Javaabu\Manifest\Tests\Feature;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Vite;
+use Javaabu\Manifest\Facades\Manifest;
+use Javaabu\Manifest\Rendering\TagRenderer;
 use Javaabu\Manifest\Tests\Support\InteractsWithVite;
 use Javaabu\Manifest\Tests\TestCase;
 use PHPUnit\Framework\Attributes\Test;
@@ -16,6 +18,7 @@ class DistTest extends TestCase
     protected function tearDown(): void
     {
         File::deleteDirectory(public_path('vendor'));
+        File::deleteDirectory(resource_path('vendor'));
 
         parent::tearDown();
     }
@@ -86,6 +89,21 @@ class DistTest extends TestCase
         $this->assertStringContainsString('build/assets/widgets-chart-abc123.js', $html);
         $this->assertStringNotContainsString('chart-D1st0003.js', $html);
         $this->assertStringContainsString('vendor/manifest/widgets/assets/core-D1st0002.js', $html);
+    }
+
+    #[Test]
+    public function it_only_uses_an_override_for_the_file_it_overrides(): void
+    {
+        File::ensureDirectoryExists(resource_path('vendor/filters/js'));
+        File::put(resource_path('vendor/filters/js/filter-bar.ts'), 'export {}');
+
+        $renderer = $this->app->make(TagRenderer::class);
+
+        $this->assertSame('resources/vendor/filters/js/filter-bar.ts', $renderer->entry(Manifest::find('filters::filter-bar')));
+        $this->assertSame('vendor/acme/filters/resources/js/date-range.tsx', $renderer->entry(Manifest::find('filters::date-range')));
+        $this->assertSame('vendor/acme/widgets/resources/js/chart.ts', $renderer->entry(Manifest::find('widgets::chart')));
+        $this->assertFalse($renderer->usesDist(Manifest::find('filters::filter-bar')));
+        $this->assertTrue($renderer->usesDist(Manifest::find('widgets::chart')));
     }
 
     #[Test]

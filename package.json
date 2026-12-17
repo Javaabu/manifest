@@ -1,6 +1,6 @@
 {
   "name": "@javaabu/manifest",
-  "version": "0.0.0",
+  "version": "1.0.0-alpha.2",
   "description": "Vite plugin and Inertia page resolver for javaabu/manifest, which ships CSS, JS, TS, React and Vue from Laravel packages. Use the same version as the javaabu/manifest Composer package.",
   "license": "MIT",
   "author": {

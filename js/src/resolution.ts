@@ -11,14 +11,55 @@ export interface Owner {
   override: boolean
 }
 
-function within(dir: string, file: string): string | null {
-  const relative = path.relative(dir, file)
+interface Root {
+  pkg: ResolvedPackage
+  override: boolean
+}
 
-  if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) {
-    return null
+const windows = process.platform === "win32"
+
+function posix(file: string): string {
+  return file.replaceAll("\\", "/").replace(/\/+$/, "")
+}
+
+/** A folder as a lookup key: forward slashes, no trailing slash, and on Windows, any case. */
+function key(dir: string): string {
+  return windows ? posix(dir).toLowerCase() : posix(dir)
+}
+
+const indexes = new WeakMap<ResolvedPackage[], Map<string, Root>>()
+
+/**
+ * The packages' folders by key. Vite asks the plugin about every import in
+ * the app, so finding a file's package looks its folders up here rather than
+ * comparing it with every package.
+ */
+function rootsOf(packages: ResolvedPackage[]): Map<string, Root> {
+  let roots = indexes.get(packages)
+
+  if (roots) {
+    return roots
   }
 
-  return relative
+  roots = new Map()
+
+  // A folder registered twice keeps its first meaning: an override folder over a
+  // package's own, and the first package over later ones.
+  for (const pkg of packages) {
+    for (const [dir, override] of [
+      [pkg.overridesDir, true],
+      [pkg.realDir, false],
+      [pkg.dir, false],
+    ] as const) {
+      if (!roots.has(key(dir))) {
+        roots.set(key(dir), { pkg, override })
+      }
+    }
+  }
+
+  indexes.set(packages, roots)
+
+  return roots
 }
 
 export function splitQuery(id: string): [string, string] {
@@ -27,21 +68,32 @@ export function splitQuery(id: string): [string, string] {
   return index === -1 ? [id, ""] : [id.slice(0, index), id.slice(index)]
 }
 
-/** The package a file belongs to: its resources folder (real or through vendor/) or its overrides folder. */
+/**
+ * The package a file belongs to: its resources folder (real or through
+ * vendor/) or its overrides folder. When folders are nested, the innermost wins.
+ */
 export function ownerOf(packages: ResolvedPackage[], id: string): Owner | null {
-  const [file] = splitQuery(id)
+  const roots = rootsOf(packages)
 
-  for (const pkg of packages) {
-    const override = within(pkg.overridesDir, file)
+  if (!roots.size) {
+    return null
+  }
 
-    if (override !== null) {
-      return { pkg, relative: override, override: true }
-    }
+  const file = posix(splitQuery(id)[0])
+  const lookup = windows ? file.toLowerCase() : file
 
-    const relative = within(pkg.realDir, file) ?? within(pkg.dir, file)
+  for (let end = lookup.lastIndexOf("/"); end > 0; end = lookup.lastIndexOf("/", end - 1)) {
+    const root = roots.get(lookup.slice(0, end))
 
-    if (relative !== null) {
-      return { pkg, relative, override: false }
+    if (root) {
+      return {
+        pkg: root.pkg,
+        relative: file
+          .slice(end + 1)
+          .split("/")
+          .join(path.sep),
+        override: root.override,
+      }
     }
   }
 

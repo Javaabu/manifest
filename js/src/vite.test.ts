@@ -3,7 +3,7 @@ import os from "node:os"
 import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { readDiscovery, realpath, resolvePackages, runDiscovery, type Discovery } from "./discovery.js"
-import { pagesModule, unavailablePages } from "./pages.js"
+import { RESOLVED_PAGES_MODULE_ID, pagesModule, unavailablePages } from "./pages.js"
 import manifest, { computeInputs, mergeInputs, rewriteManifestKeys } from "./vite.js"
 
 let root: string
@@ -237,6 +237,39 @@ describe("discovery", () => {
     } finally {
       process.chdir(cwd)
     }
+  })
+
+  it("only calls its load hook for the pages module", () => {
+    const load = manifest({ discover: false }).plugin.load as { filter: { id: RegExp } }
+
+    expect(load.filter.id.test(RESOLVED_PAGES_MODULE_ID)).toBe(true)
+    expect(load.filter.id.test(path.join(root, "resources/js/app.ts"))).toBe(false)
+    expect(load.filter.id.test(`${RESOLVED_PAGES_MODULE_ID}x`)).toBe(false)
+  })
+
+  it("warns when Vite runs outside its root and packages register Vite plugins", async () => {
+    write(
+      "custom.json",
+      JSON.stringify({
+        ...discovery,
+        packages: { filters: pkg("filters", { vitePlugins: [{ module: "vite.mjs", options: {} }] }) },
+      }),
+    )
+
+    // Vite was started where there's no discovery file
+    const plugins = manifest({ discover: false, discovery: "custom.json" })
+
+    expect(await plugins.plugin.packagePlugins()).toEqual([])
+
+    const warn = vi.fn()
+
+    ;(plugins.plugin.config as (config: object) => unknown)({ root })
+    await (plugins.plugin.configResolved as (config: object) => Promise<void>)({ logger: { warn } })
+
+    expect(plugins.packages()).toHaveLength(1)
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("The Vite plugins of filters weren't loaded from Vite's root"),
+    )
   })
 
   it("warns when an alias shadows an installed npm package", () => {
