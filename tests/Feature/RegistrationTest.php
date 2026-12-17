@@ -7,6 +7,7 @@ use Illuminate\Support\ServiceProvider;
 use Javaabu\Manifest\Asset;
 use Javaabu\Manifest\Concerns\RegistersAssets;
 use Javaabu\Manifest\Exceptions\CircularDependencyException;
+use Javaabu\Manifest\Exceptions\InvalidAssetException;
 use Javaabu\Manifest\Exceptions\UnknownAssetException;
 use Javaabu\Manifest\Facades\Manifest;
 use Javaabu\Manifest\Manifest as ManifestRegistry;
@@ -40,6 +41,26 @@ class RegistrationTest extends TestCase
         Manifest::package('filters')->script('extra', 'js/extra.ts');
 
         $this->assertTrue(Manifest::has('filters::extra'));
+    }
+
+    #[Test]
+    public function it_returns_the_same_package_when_registered_again_from_the_same_folder(): void
+    {
+        $filters = Manifest::package('filters');
+
+        $this->assertSame($filters, Manifest::package('filters', $filters->path() . '/'));
+        $this->assertSame($filters, Manifest::package('filters', $filters->path() . '/../resources'));
+    }
+
+    #[Test]
+    public function it_fails_when_a_package_name_is_registered_from_another_folder(): void
+    {
+        $filters = Manifest::package('filters')->path();
+
+        $this->expectException(InvalidAssetException::class);
+        $this->expectExceptionMessage("Package [filters] is already registered from [{$filters}], so it can't be registered from [/other/filters].");
+
+        Manifest::package('filters', '/other/filters');
     }
 
     #[Test]

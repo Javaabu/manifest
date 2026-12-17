@@ -1,5 +1,5 @@
-$accent: #0b7285;
+@use "colors";
 
 .widget {
-    border-inline-start: 4px solid $accent;
+    border-inline-start: 4px solid colors.$accent;
 }

@@ -23,4 +23,7 @@ Initial development of v1.0:
 - `manifest:types` keeps empty objects in `tsconfig.json` as `{}` instead of rewriting them as `[]` (#18).
 - `@javaabu/manifest` is published to npm, with provenance, from the same release tags as the Composer package.
 - Packages can ship Inertia pages for several frontends under the same names: `->pages(['react' => ..., 'vue' => ...])`. The app's frontend is detected from its Inertia adapter in `package.json`, or set with `manifest.frontend`, and `->npm(..., frontend: 'react')` declares what each one's pages need.
+- Overrides apply to stylesheets that other stylesheets load with `@import`, `@use` or `@forward`, not only to entries and files imported from JavaScript.
+- When discovery fails and Vite falls back to the existing file, the warning includes the command's output.
+- Registering a package name again from another folder throws, instead of ignoring the second folder.
 - [How it works](docs/advanced-usage/how-it-works.md) has a sequence diagram of a request, from components requiring assets to the injected tags.

@@ -180,6 +180,11 @@ describe("vite build with overrides", () => {
       "import { FilterBar } from '../components/FilterBar'\n\nexport default function Index() {\n  return <FilterBar>override page</FilterBar>\n}\n",
     )
 
+    // Stylesheets other stylesheets load. The Sass one uses a new file next to it.
+    writeOverride("widgets/css/_colors.scss", '@use "brand";\n\n$accent: brand.$color;\n')
+    writeOverride("widgets/css/_brand.scss", "$color: #c2255c;\n")
+    writeOverride("filters/css/base.css", ":root {\n  --filters-gap: 3rem;\n}\n")
+
     await build(fixtureConfig({ build: { outDir: path.join(app, "public/e2e-build-overrides") } }))
   })
 
@@ -201,6 +206,20 @@ describe("vite build with overrides", () => {
     expect(code).toContain("އޯވަރައިޑް")
     expect(code).not.toContain("ފިލްޓަރު")
     expect(code).toContain("override entry")
+  })
+
+  it("uses an overridden stylesheet where the package's stylesheets load it", () => {
+    const manifest = readManifest("e2e-build-overrides")
+    const read = (key: string) =>
+      fs.readFileSync(path.join(app, "public/e2e-build-overrides", manifest[key]!.file), "utf8")
+
+    const theme = read("vendor/acme/widgets/resources/css/theme.scss")
+    const filterBar = read("vendor/acme/filters/resources/css/filter-bar.css")
+
+    expect(theme).toContain("#c2255c")
+    expect(theme).not.toContain("#0b7285")
+    expect(filterBar).toContain("--filters-gap:3rem")
+    expect(filterBar).not.toContain("--filters-gap:.5rem")
   })
 
   it("resolves an overridden page and its relative imports from the package", () => {

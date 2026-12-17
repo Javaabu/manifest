@@ -58,7 +58,8 @@ export declare const DEFAULT_DISCOVERY_PATH = "bootstrap/cache/manifest.json";
 export declare const DEFAULT_DISCOVER_COMMAND = "php artisan manifest:discover";
 /**
  * Runs `php artisan manifest:discover` in the app root. Returns the error
- * when it fails, so the caller can fall back to an existing file.
+ * when it fails, so the caller can fall back to an existing file. Its message
+ * has the command's output, from stdout when there's nothing on stderr.
  */
 export declare function runDiscovery(root: string, command: string): Error | null;
 export declare function readDiscovery(file: string): Discovery;

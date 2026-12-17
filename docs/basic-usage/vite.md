@@ -47,7 +47,7 @@ manifest({
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `discover` | `true` | Run `php artisan manifest:discover` when Vite starts. A string runs that command instead, in the Vite root, such as `"sail artisan manifest:discover"` or `"docker compose exec -T app php artisan manifest:discover"`. `false` only reads the existing file. When the command fails, the plugin falls back to the existing file with a warning, or stops with an error if there isn't one. |
+| `discover` | `true` | Run `php artisan manifest:discover` when Vite starts. A string runs that command instead, in the Vite root, such as `"sail artisan manifest:discover"` or `"docker compose exec -T app php artisan manifest:discover"`. `false` only reads the existing file. When the command fails, the plugin falls back to the existing file with a warning that includes the command's output, or stops with an error if there isn't one. |
 | `discovery` | `"bootstrap/cache/manifest.json"` | The discovery file, relative to the Vite root. Change it together with `manifest.discovery_path`. |
 | `input` | `true` | Add every registered asset to the build. With `false`, list them yourself: `inputs()` on what `manifest()` returns lists them. |
 | `plugins` | `{}` | Packages' Vite plugins, by package name: `false` doesn't run that package's plugins, and an object is merged over the options the package registered, such as `{ "js-localization": { command: "./vendor/bin/sail artisan lang:js --stdout" } }`. |

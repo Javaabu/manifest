@@ -36,6 +36,11 @@ class InvalidAssetException extends InvalidArgumentException
         return new self("Invalid package name [{$name}]. Use lowercase letters, numbers and dashes.");
     }
 
+    public static function duplicatePackage(string $name, string $registered_path, string $path): self
+    {
+        return new self("Package [{$name}] is already registered from [{$registered_path}], so it can't be registered from [{$path}]. Package names must be unique.");
+    }
+
     public static function invalidNpmScope(string $scope): self
     {
         return new self("Invalid npm scope [{$scope}]. Use assets or pages.");

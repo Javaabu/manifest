@@ -10,6 +10,7 @@ use Javaabu\Manifest\Attributes\RequiresAssets;
 use Javaabu\Manifest\Contracts\DeclaresAssets;
 use Javaabu\Manifest\Enums\Frontends;
 use Javaabu\Manifest\Exceptions\CircularDependencyException;
+use Javaabu\Manifest\Exceptions\InvalidAssetException;
 use Javaabu\Manifest\Exceptions\UnknownAssetException;
 use Javaabu\Manifest\Rendering\Injector;
 use Javaabu\Manifest\Support\PackageJson;
@@ -37,19 +38,28 @@ class Manifest
 
     /**
      * Register a package's assets, or get the package to add more. The path
-     * is the package's resources folder; entries are relative to it.
+     * is the package's resources folder; entries are relative to it. A name
+     * belongs to one folder: registering it with another one throws.
      */
     public function package(string $name, ?string $path = null): Package
     {
-        if (isset($this->packages[$name])) {
-            return $this->packages[$name];
-        }
+        $registered = $this->packages[$name] ?? null;
 
         if ($path === null) {
-            throw UnknownAssetException::package($name);
+            return $registered ?? throw UnknownAssetException::package($name);
         }
 
-        return $this->packages[$name] = new Package($name, $path, $this->frontend(...));
+        $package = new Package($name, $path, $this->frontend(...));
+
+        if (! $registered) {
+            return $this->packages[$name] = $package;
+        }
+
+        if ($registered->path() !== $package->path()) {
+            throw InvalidAssetException::duplicatePackage($name, $registered->path(), $package->path());
+        }
+
+        return $registered;
     }
 
     public function hasPackage(string $name): bool

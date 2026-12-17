@@ -1,5 +1,7 @@
+@import "./base.css";
+
 .filter-bar {
     display: flex;
-    gap: 0.5rem;
+    gap: var(--filters-gap);
     padding-inline: 1rem;
 }

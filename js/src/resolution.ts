@@ -1,5 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
+import type { ResolveFn } from "vite"
 import type { ResolvedPackage } from "./discovery.js"
 
 export interface Owner {
@@ -59,6 +60,30 @@ export function applyOverride(packages: ResolvedPackage[], id: string): string {
   const candidate = path.join(owner.pkg.overridesDir, owner.relative)
 
   return fs.existsSync(candidate) ? candidate + query : id
+}
+
+/**
+ * Applies overrides to a Vite resolver. Vite resolves the stylesheets that
+ * stylesheets load (`@import`, `@use`, `@forward`) with resolvers from
+ * `config.createResolver()`, which never reach the plugin's `resolveId`.
+ */
+export function withOverrides(packages: ResolvedPackage[], resolve: ResolveFn): ResolveFn {
+  return async (id, importer, ...rest) => {
+    const owner = importer ? ownerOf(packages, importer) : null
+
+    if (owner?.override) {
+      // As in resolveId: an override's relative imports resolve as if it were the package's file.
+      const original = await resolve(id, path.join(owner.pkg.realDir, owner.relative), ...rest)
+
+      if (original && ownerOf(packages, original)?.pkg === owner.pkg) {
+        return applyOverride(packages, original)
+      }
+    }
+
+    const resolved = await resolve(id, importer, ...rest)
+
+    return owner && resolved ? applyOverride(packages, resolved) : resolved
+  }
 }
 
 /** Matches `@javaabu/filters` and `@javaabu/filters/sub/path` to the package that owns the alias. */

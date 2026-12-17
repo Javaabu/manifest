@@ -72,7 +72,7 @@ Each batch of tags is printed by a clone of the app's `Illuminate\Foundation\Vit
 The plugin (`enforce: "pre"`):
 
 - `config`: runs discovery (unless the package plugins already have, from the same root), and adds package and override folders to `server.fs.allow`.
-- `configResolved`: warns about failed discovery, aliases that shadow npm packages, `plugins` settings for unknown packages, package plugins also added in `vite.config.js`, and packages without pages for the app's frontend.
+- `configResolved`: warns about failed discovery, aliases that shadow npm packages, `plugins` settings for unknown packages, package plugins also added in `vite.config.js`, and packages without pages for the app's frontend. It also wraps `config.createResolver()`, which Vite uses for stylesheets' `@import`, `@use` and `@forward`, because those never reach `resolveId`. The same override rules then apply to them.
 - `options`: in a client build, adds every asset's entry to Rollup's `input`, with overrides checked at build time (the same rule PHP applies at request time).
 - `resolveId`:
   - `@javaabu/{pkg}[/path]` maps to the package's JS folder, then overrides apply.

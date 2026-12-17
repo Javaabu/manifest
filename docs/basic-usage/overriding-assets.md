@@ -45,11 +45,14 @@ That applies to:
 - **Entries.** The tags Laravel prints, and the Vite build's inputs, point at the override.
 - **Imports through the package's alias.** `import { FilterBar } from '@javaabu/filters/components/FilterBar'` gets the override.
 - **The package's relative imports.** When the package's `index.ts` does `import { FilterBar } from './components/FilterBar'`, it gets the override too. One overridden component is used everywhere in the package.
+- **Stylesheets loaded by stylesheets.** When the package's `theme.scss` does `@use "colors"`, or its CSS does `@import "./base.css"`, your copy of `_colors.scss` or `base.css` is used.
 - **The override's own relative imports.** In `resources/vendor/filters/js/components/FilterBar.tsx`, `import { label } from './label'` resolves to the package's `js/components/label.ts`, unless that's overridden too. You copy only what you change.
 - **Inertia pages.** `filters::Index` renders the override page.
 - **Page types.** `php artisan manifest:types` points the page's type at the override.
 
 The override must have the same file name, including the extension. To replace `FilterBar.tsx`, write `FilterBar.tsx`, not `FilterBar.jsx`. A page is the exception: a `Pages/Index.vue` override of `Pages/Index.tsx` works, because pages are found by name.
+
+There's one thing to watch for in plain CSS. If your override of a `.css` file uses a relative `url()`, like `url("./icon.svg")`, copy that file next to your override too. Vite looks for it there, not in the package.
 
 Overridden assets are always built by the app's Vite, never served from the package's [prebuilt files](../advanced-usage/prebuilt-assets).
 

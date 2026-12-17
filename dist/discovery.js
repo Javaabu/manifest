@@ -5,7 +5,8 @@ export const DEFAULT_DISCOVERY_PATH = "bootstrap/cache/manifest.json";
 export const DEFAULT_DISCOVER_COMMAND = "php artisan manifest:discover";
 /**
  * Runs `php artisan manifest:discover` in the app root. Returns the error
- * when it fails, so the caller can fall back to an existing file.
+ * when it fails, so the caller can fall back to an existing file. Its message
+ * has the command's output, from stdout when there's nothing on stderr.
  */
 export function runDiscovery(root, command) {
     try {
@@ -13,7 +14,15 @@ export function runDiscovery(root, command) {
         return null;
     }
     catch (error) {
-        return error instanceof Error ? error : new Error(String(error));
+        if (!(error instanceof Error)) {
+            return new Error(String(error));
+        }
+        const { stdout, stderr } = error;
+        const output = stdout?.toString().trim();
+        if (output && !stderr?.toString().trim()) {
+            error.message += `\n${output}`;
+        }
+        return error;
     }
 }
 export function readDiscovery(file) {

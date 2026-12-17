@@ -39,7 +39,7 @@ The facade for `Javaabu\Manifest\Manifest`, a singleton.
 
 | Method | |
 | --- | --- |
-| `package(string $name, ?string $path = null): Package` | Registers a package, or returns a registered one |
+| `package(string $name, ?string $path = null): Package` | Registers a package, or returns a registered one. Throws `InvalidAssetException` if the name is registered from another folder |
 | `hasPackage(string $name): bool`, `packages(): array` | Registered packages |
 | `has(string $id): bool`, `find(string $id): Asset` | An asset by `package::name`. `find()` throws `UnknownAssetException` |
 | `all(): array` | Every asset, in dependency order |

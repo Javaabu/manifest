@@ -5,7 +5,7 @@ import { searchForWorkspaceRoot } from "vite";
 import { DEFAULT_DISCOVER_COMMAND, DEFAULT_DISCOVERY_PATH, readDiscovery, resolvePackages, runDiscovery, toPosix, } from "./discovery.js";
 import { PAGES_MODULE_ID, RESOLVED_PAGES_MODULE_ID, pagesModule, unavailablePages } from "./pages.js";
 import { lazy, loadPackagePlugin, selectPackagePlugins, unknownPluginSettings, } from "./plugins.js";
-import { applyOverride, isBareImport, isRelativeImport, matchAlias, ownerOf } from "./resolution.js";
+import { applyOverride, isBareImport, isRelativeImport, matchAlias, ownerOf, withOverrides } from "./resolution.js";
 export const INERTIA_MODULE_ID = "@javaabu/manifest/inertia";
 const here = path.dirname(fileURLToPath(import.meta.url));
 function inertiaModulePath() {
@@ -22,7 +22,7 @@ function loadDiscovery(root, options, warn) {
             throw new Error(`[javaabu/manifest] "${command}" failed, and there's no ${file} to fall back to.\n${error.message}`);
         }
         if (error) {
-            warn(`[javaabu/manifest] "${command}" failed, so the existing ${path.relative(root, file)} is used.`);
+            warn(`[javaabu/manifest] "${command}" failed, so the existing ${path.relative(root, file)} is used. It may be out of date.\n${error.message}`);
         }
     }
     return readDiscovery(file);
@@ -172,6 +172,13 @@ function manifestPlugin(options) {
         },
         async configResolved(resolved) {
             config = resolved;
+            // Vite makes its stylesheet resolvers on first use, so they get this one.
+            const createResolver = resolved.createResolver?.bind(resolved);
+            if (createResolver) {
+                Object.assign(resolved, {
+                    createResolver: (...args) => withOverrides(packages, createResolver(...args)),
+                });
+            }
             for (const message of pending.splice(0)) {
                 resolved.logger.warn(message);
             }

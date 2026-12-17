@@ -181,18 +181,21 @@ describe("discovery", () => {
   it("reports a failed discovery command", () => {
     expect(runDiscovery(root, "true")).toBeNull()
     expect(runDiscovery(root, "exit 3")).toBeInstanceOf(Error)
+    expect(runDiscovery(root, "echo 'from stderr' >&2; exit 1")?.message).toContain("from stderr")
+    expect(runDiscovery(root, "echo 'from stdout'; exit 1")?.message).toMatch(/\nfrom stdout$/)
   })
 
   it("falls back to the existing file when discovery fails, with a warning", () => {
     write("bootstrap/cache/manifest.json", JSON.stringify(discovery))
 
-    const plugin = manifest({ discover: "exit 1" }).plugin
+    const plugin = manifest({ discover: "echo 'ކްލާސް not found' >&2; exit 1" }).plugin
     const warn = vi.fn()
 
     ;(plugin.config as (config: object) => unknown)({ root })
     ;(plugin.configResolved as (config: object) => void)({ logger: { warn } })
 
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"exit 1" failed'))
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/failed, so the existing .+ is used/))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("\nކްލާސް not found"))
     expect(plugin.packages().map((pkg) => pkg.name)).toEqual(["filters"])
     expect(plugin.inputs()).toEqual(["vendor/acme/filters/resources/js/a.ts", "vendor/acme/filters/resources/js/b.ts"])
   })

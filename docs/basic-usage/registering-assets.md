@@ -46,6 +46,8 @@ Manifest::package('filters', __DIR__ . '/../resources')
 
 Calling `Manifest::package('filters')` again, without the path, returns the same package, so you can add more assets later, such as optional ones behind a feature check.
 
+Each package needs its own name. If a name is already registered from a different folder, manifest throws an `InvalidAssetException` that shows both folders.
+
 # Names
 
 Assets are namespaced by package: `filters::filter-bar` is the `filter-bar` asset of the `filters` package. Package names are lowercase letters, numbers and dashes. Asset names may also contain dots and slashes (`forms::inputs/select`). Names are unique within a package, so a style and a script can't share one.

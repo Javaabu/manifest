@@ -3,7 +3,15 @@ import os from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { resolvePackages, type Discovery, type ResolvedPackage } from "./discovery.js"
-import { applyOverride, isBareImport, isRelativeImport, matchAlias, ownerOf, splitQuery } from "./resolution.js"
+import {
+  applyOverride,
+  isBareImport,
+  isRelativeImport,
+  matchAlias,
+  ownerOf,
+  splitQuery,
+  withOverrides,
+} from "./resolution.js"
 
 let root: string
 let packages: ResolvedPackage[]
@@ -120,5 +128,40 @@ describe("import kinds", () => {
   it("splits queries", () => {
     expect(splitQuery("/a.ts?raw")).toEqual(["/a.ts", "?raw"])
     expect(splitQuery("/a.ts")).toEqual(["/a.ts", ""])
+  })
+})
+
+describe("withOverrides", () => {
+  const packageFile = (file: string) => path.join(root, "vendor/acme/filters/resources/js", file)
+  const overrideFile = (file: string) => path.join(root, "resources/vendor/filters/js", file)
+
+  // Finds files next to the importer, as Vite's stylesheet resolvers do.
+  async function resolve(id: string, importer: string) {
+    const resolver = withOverrides(packages, async (source, from) => {
+      const file = path.resolve(path.dirname(from as string), source)
+
+      return fs.existsSync(file) ? file : undefined
+    })
+
+    return resolver(id, importer)
+  }
+
+  it("uses the app's copy of what a package file loads", async () => {
+    expect(await resolve("./b.ts", packageFile("a.ts"))).toBe(overrideFile("b.ts"))
+    expect(await resolve("./a.ts", packageFile("b.ts"))).toBe(packageFile("a.ts"))
+    expect(await resolve("./missing.ts", packageFile("a.ts"))).toBeUndefined()
+  })
+
+  it("resolves what an override loads from the package, then from next to the override", async () => {
+    fs.writeFileSync(overrideFile("new.ts"), "")
+
+    expect(await resolve("./a.ts", overrideFile("b.ts"))).toBe(packageFile("a.ts"))
+    expect(await resolve("./new.ts", overrideFile("b.ts"))).toBe(overrideFile("new.ts"))
+  })
+
+  it("leaves the app's own files alone", async () => {
+    expect(await resolve("../vendor/acme/filters/resources/js/b.ts", path.join(root, "resources/app.ts"))).toBe(
+      packageFile("b.ts"),
+    )
   })
 })

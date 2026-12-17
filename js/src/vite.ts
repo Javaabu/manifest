@@ -21,7 +21,7 @@ import {
   type LoadedPackagePlugin,
   type PackagePluginSettings,
 } from "./plugins.js"
-import { applyOverride, isBareImport, isRelativeImport, matchAlias, ownerOf } from "./resolution.js"
+import { applyOverride, isBareImport, isRelativeImport, matchAlias, ownerOf, withOverrides } from "./resolution.js"
 
 export interface ManifestPluginOptions {
   /**
@@ -100,7 +100,9 @@ function loadDiscovery(root: string, options: ManifestPluginOptions, warn: (mess
     }
 
     if (error) {
-      warn(`[javaabu/manifest] "${command}" failed, so the existing ${path.relative(root, file)} is used.`)
+      warn(
+        `[javaabu/manifest] "${command}" failed, so the existing ${path.relative(root, file)} is used. It may be out of date.\n${error.message}`,
+      )
     }
   }
 
@@ -309,6 +311,16 @@ function manifestPlugin(options: ManifestPluginOptions): ManifestPlugin {
 
     async configResolved(resolved) {
       config = resolved
+
+      // Vite makes its stylesheet resolvers on first use, so they get this one.
+      const createResolver = resolved.createResolver?.bind(resolved)
+
+      if (createResolver) {
+        Object.assign(resolved, {
+          createResolver: (...args: Parameters<typeof createResolver>) =>
+            withOverrides(packages, createResolver(...args)),
+        })
+      }
 
       for (const message of pending.splice(0)) {
         resolved.logger.warn(message)
