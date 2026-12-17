@@ -4,6 +4,8 @@ All notable changes to `javaabu/manifest` are documented in this file.
 
 ## Unreleased
 
+## v1.0.0-alpha.3 - 2026-12-17
+
 - Packages can ship Inertia pages for several frontends under the same names: `->pages(['react' => ..., 'vue' => ...])`. The app's frontend is detected from its Inertia adapter in `package.json`, or set with `manifest.frontend`, and `->npm(..., frontend: 'react')` declares what each one's pages need.
 - Overrides apply to stylesheets that other stylesheets load with `@import`, `@use` or `@forward`, not only to entries and files imported from JavaScript.
 - When discovery fails and Vite falls back to the existing file, the warning includes the command's output.
